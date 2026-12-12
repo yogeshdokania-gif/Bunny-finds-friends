@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bunny finds friends</title>
-<meta name="claude:search" content="A children's maze game where a little white rabbit hops through a garden of bushes and rocks to reach its two bunny friends. Tap a path square or use the arrow buttons or keys to move. Five levels get bigger and trickier, with a celebration at the end of each. A cheerful cartoon maze puzzle, like a garden labyrinth.">
+<meta name="claude:search" content="A children's maze game where a little white rabbit hops through a garden of bushes and rocks to reach its two bunny friends. Tap a path square or use the arrow buttons or keys to move. Hidden holes open as you get close and must be jumped over. Five levels get bigger and trickier, with a celebration at the end of each. A cheerful cartoon maze puzzle, like a garden labyrinth.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
   <h1>Bunny finds friends</h1>
   <div class="stats"><span class="pill" id="lvl">Level 1 of 5</span><span class="pill" id="fr">Friends: 0</span><span class="pill" id="cr">Carrots: 0</span><span class="pill" id="mv">Hops: 0</span></div>
 </header>
-<p class="tip">Help the little rabbit hop around the bushes and rocks to reach its friends! Lost baby bunnies are hiding in the maze too: find them and they will hop along behind you. Pick up carrots for bonus stars, and sneak past the fox only while it is sleeping. On the rainbow bridge the fox can't catch you! If the fox wakes up when you are close, back to the start you go! Tap a path square, or use the arrows or keys.</p>
+<p class="tip">Help the little rabbit hop around the bushes and rocks to reach its friends! Lost baby bunnies are hiding in the maze too: find them and they will hop along behind you. Pick up carrots for bonus stars, and sneak past the fox only while it is sleeping. On the rainbow bridge the fox can't catch you! Watch out for hidden holes: they open when you get close, so press Jump (or the space bar) to leap over them. If the fox wakes up when you are close, back to the start you go! Tap a path square, or use the arrows or keys.</p>
 
 <style>
 .wrap{max-width:720px;margin:0 auto;padding:0 12px;position:relative}
@@ -45,6 +45,11 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 #me{position:absolute;transition:left .14s ease,top .14s ease;pointer-events:none;z-index:2}
 #me svg{width:100%;height:100%}
 #me.hop svg{animation:hop .16s ease}
+#me.jump svg{animation:jump .32s ease}
+@keyframes jump{50%{transform:translateY(-70%) scale(1.1)}}
+.c.hole.open{background:var(--path)}
+.c.hole.open svg{width:92%;height:92%;animation:open .35s ease-out}
+@keyframes open{from{transform:scale(0)}}
 @keyframes hop{50%{transform:translateY(-22%)}}
 .friends svg{animation:wave 1.2s ease-in-out infinite}
 @keyframes wave{50%{transform:rotate(-6deg)}}
@@ -79,9 +84,9 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 </div>
 
 <style>
-.pad{max-width:720px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center}
+.pad{max-width:720px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:8px;justify-content:center}
 .pad button{font-size:26px;padding:0;min-height:64px;border-radius:20px}
-.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .j{grid-column:1/-1;grid-row:3;font-size:22px;background:#7a5cff;box-shadow:0 4px 0 #5136c4}
 .tools{max-width:720px;margin:16px auto 28px;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 </style>
 <div class="pad">
@@ -89,6 +94,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
   <button class="l" data-d="-1,0" aria-label="Left">◀</button>
   <button class="d" data-d="0,1" aria-label="Down">▼</button>
   <button class="r" data-d="1,0" aria-label="Right">▶</button>
+  <button class="j" id="jump">Jump!</button>
 </div>
 <div class="tools">
   <button class="soft" id="restart">Start again</button>
@@ -131,7 +137,9 @@ const rock=`<svg viewBox="0 0 100 100"><path d="M12 80q-4-30 18-44q14-18 36-10q2
 const CARROT=`<svg viewBox="0 0 100 100"><path d="M50 18q-6-12-16-12q4 10 12 16M50 18q2-14 12-16q-2 12-8 18M50 18q12-6 22 0q-10 6-18 6" fill="#3fa94a" stroke="#2b7a33" stroke-width="3"/><path d="M34 26q16-8 32 0q-6 40-16 68q-10-28-16-68z" fill="#ff8a1f" stroke="#c25a00" stroke-width="3"/><path d="M40 40h10M44 56h10M46 70h7" stroke="#c25a00" stroke-width="3" stroke-linecap="round"/></svg>`;
 const FOX=`<svg viewBox="0 0 100 100"><path d="M18 22l14 26h36l14-26-22 14H40z" fill="#ff7a1a" stroke="#8a3b00" stroke-width="3" stroke-linejoin="round"/><path d="M20 48q30-12 60 0q-4 30-30 40q-26-10-30-40z" fill="#ff8a2a" stroke="#8a3b00" stroke-width="3"/><path d="M34 64q16 22 32 0q-4 18-16 24q-12-6-16-24z" fill="#fff"/><circle cx="50" cy="78" r="4" fill="#222"/><path class="shut" d="M34 58q6 5 12 0M54 58q6 5 12 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><g class="open"><circle cx="40" cy="58" r="5" fill="#222"/><circle cx="60" cy="58" r="5" fill="#222"/><path d="M32 50l14 4M68 50l-14 4" stroke="#222" stroke-width="3"/></g><text class="zz" x="72" y="30" font-size="22" font-weight="800" fill="#5b4bd6" font-family="sans-serif">z z</text></svg>`;
 const SLEEP=3600,AWAKE=1700,WARN=700;
-let foxes=[],t0=0,caught=false,bridge=null;
+let foxes=[],t0=0,caught=false,bridge=null,holes=[],lastDir=[1,0];
+const HOLE=`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="56" rx="44" ry="34" fill="#3fa94a"/><ellipse cx="50" cy="58" rx="36" ry="26" fill="#5a3a1e"/><ellipse cx="50" cy="62" rx="28" ry="18" fill="#1e1209"/><path d="M10 50l6-10 5 9M84 46l6-8 3 10M40 24l4-8 4 8" stroke="#2f8a3a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+const holeAt=(x,y)=>holes.find(h=>h.x==x&&h.y==y);
 const KID=['#ffd76a','#ff9ec7','#9fd3ff'];
 let lostOrig=[],lost=new Map(),fols=[],hist=[],foxWas=[];
 const onBridge=()=>bridge&&bridge.some(c=>c[0]==pos[0]&&c[1]==pos[1]);
@@ -168,7 +176,13 @@ function make(n){
     const c=route[j];if(!c)continue;foxes.push({x:c[0],y:c[1],off:i*1500});
     if(i==2&&route[j-1]&&route[j+1])bridge=[route[j-1],c,route[j+1]];
   }
-  const fk=new Set(foxes.map(f=>f.x+','+f.y));
+  holes=[];
+  const busyK=new Set([...foxes.map(f=>f.x+','+f.y),...(bridge||[]).map(c=>c.join(','))]);
+  const near=c=>foxes.some(f=>Math.abs(f.x-c[0])+Math.abs(f.y-c[1])<=1);
+  const cand=[];for(let k=2;k<route.length-2;k++){const a=route[k-1],b=route[k+1],c=route[k];if((a[0]==b[0]||a[1]==b[1])&&!busyK.has(c.join(','))&&!busyK.has(b.join(','))&&!near(c)&&!near(b))cand.push(c)}
+  const nh=lv>=3?2:1;
+  for(let i=0;i<nh&&cand.length;i++){const c=cand[Math.floor(cand.length*(i+.5)/nh)];if(c&&!holes.some(h=>Math.abs(h.x-c[0])+Math.abs(h.y-c[1])<3))holes.push({x:c[0],y:c[1],open:false})}
+  const fk=new Set([...foxes.map(f=>f.x+','+f.y),...holes.map(h=>h.x+','+h.y)]);
   free.sort(()=>Math.random()-.5);const pool=free.filter(k=>!fk.has(k));orig=pool.slice(0,n);
   const far=pool.slice(n).map(k=>k.split(',').map(Number)).sort((a,b)=>(b[0]+b[1])-(a[0]+a[1]));
   const nl=lv>=3?3:lv>=1?2:1;lostOrig=[];
@@ -179,7 +193,7 @@ function draw(){
   let h='';
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     if(g[y][x]){h+=`<div class="c">${deco[y][x]<.75?bush(deco[y][x]*100|0):rock}</div>`}
-    else{const f=x==goal[0]&&y==goal[1];const lf=lost.get(x+','+y),k=carrots.has(x+','+y),fx=foxes.some(o=>o.x==x&&o.y==y);h+=`<div class="c p${f?' friends':''}${k?' carrot':''}${fx?' fox':''}${lf?' lost':''}" data-x="${x}" data-y="${y}">${f?FRIENDS:fx?FOX:lf?bunny(lf,'#fff0f5','#ff5f9e'):k?CARROT:''}</div>`}
+    else{const f=x==goal[0]&&y==goal[1];const lf=lost.get(x+','+y),k=carrots.has(x+','+y),fx=foxes.some(o=>o.x==x&&o.y==y);h+=`<div class="c p${f?' friends':''}${k?' carrot':''}${fx?' fox':''}${lf?' lost':''}${holeAt(x,y)?' hole':''}" data-x="${x}" data-y="${y}">${f?FRIENDS:fx?FOX:lf?bunny(lf,'#fff0f5','#ff5f9e'):k?CARROT:''}</div>`}
   }
   B.innerHTML=h;ME.innerHTML=ME_SVG;place();mark();stats();
 }
@@ -208,7 +222,7 @@ function place(){
 }
 function mark(){
   B.querySelectorAll('.can').forEach(e=>e.classList.remove('can'));
-  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let x=pos[0]+a,y=pos[1]+b;while(g[y]&&g[y][x]===0){cell(x,y)?.classList.add('can');x+=a;y+=b}}
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let x=pos[0]+a,y=pos[1]+b;while(g[y]&&g[y][x]===0&&!holeAt(x,y)?.open){cell(x,y)?.classList.add('can');x+=a;y+=b}}
 }
 function stats(){
   document.getElementById('lvl').textContent=`Level ${lv+1} of ${SIZES.length}`;
@@ -216,17 +230,21 @@ function stats(){
   document.getElementById('fr').textContent=`Friends: ${fols.length} of ${lostOrig.length}`;
   document.getElementById('cr').textContent=`Carrots: ${got} of ${orig.length}`;
 }
-function step(a,b){
+function step(a,b,dist=1){
   if(won||caught)return false;
-  const x=pos[0]+a,y=pos[1]+b;
-  if(!g[y]||g[y][x]!==0){sfx('bump');ME.animate?.([{transform:'translateX(0)'},{transform:`translateX(${a*6}px) translateY(${b*6}px)`},{transform:'translateX(0)'}],{duration:180});return false}
+  lastDir=[a,b];
+  const x=pos[0]+a*dist,y=pos[1]+b*dist;
+  if(!g[y]||g[y][x]!==0||(dist==2&&g[pos[1]+b]?.[pos[0]+a]!==0)){sfx('bump');ME.animate?.([{transform:'translateX(0)'},{transform:`translateX(${a*6}px) translateY(${b*6}px)`},{transform:'translateX(0)'}],{duration:180});return false}
   cell(...pos)?.classList.add('trail');
-  hist.push(pos);sfx('hop');
-  pos=[x,y];moves++;ME.classList.remove('hop');void ME.offsetWidth;ME.classList.add('hop');
+  hist.push(pos);if(dist==2)hist.push([pos[0]+a,pos[1]+b]);sfx(dist==2?'jump':'hop');
+  const cls=dist==2?'jump':'hop';
+  pos=[x,y];moves++;ME.classList.remove('hop','jump');void ME.offsetWidth;ME.classList.add(cls);
+  const ho=holeAt(x,y);
+  if(ho){ho.open=true;showHole(ho);place();sendBack('Oops! The rabbit fell<br>into the hole!','fall');return false}
   const key=x+','+y;
   if(lost.has(key)){const col=lost.get(key);lost.delete(key);const c=cell(x,y);c.classList.remove('lost');c.innerHTML='';addFol(col);sfx('friend');pop(c,'New friend!','#ff5f9e');sparkle(c)}
   if(carrots.has(key)){sfx('carrot');sparkle(cell(x,y));carrots.delete(key);got++;const c=cell(x,y);c.classList.remove('carrot');c.innerHTML='';const t=document.createElement('div');t.className='yum';t.textContent='+1 carrot!';t.style.left=(B.offsetLeft+c.offsetLeft)+'px';t.style.top=(B.offsetTop+c.offsetTop)+'px';document.querySelector('.wrap').appendChild(t);setTimeout(()=>t.remove(),900)}
-  place();stats();check();
+  place();stats();reveal();check();
   if(caught)return false;
   if(x==goal[0]&&y==goal[1]){won=true;setTimeout(win,250)}
   return true;
@@ -238,13 +256,19 @@ async function slide(a,b,count){
 }
 function awake(f){const t=(performance.now()-t0+f.off)%(SLEEP+AWAKE);return t>=SLEEP}
 function soon(f){const t=(performance.now()-t0+f.off)%(SLEEP+AWAKE);return t>=SLEEP-WARN&&t<SLEEP}
+function sendBack(msg,snd){
+  caught=true;sfx(snd);
+  const tt=document.getElementById('toast');tt.innerHTML=msg+'<br>Back to the start';tt.classList.add('on');
+  ME.animate?.([{transform:'rotate(0)'},{transform:'rotate(-15deg)'},{transform:'rotate(15deg)'},{transform:'rotate(0)'}],{duration:400,iterations:2});
+  setTimeout(()=>{tt.classList.remove('on');B.querySelectorAll('.trail').forEach(e=>e.classList.remove('trail'));pos=[...start];hist=[];caught=false;busy=false;place();mark()},1500);
+}
+function showHole(h){const c=cell(h.x,h.y);if(c&&!c.classList.contains('open')){c.classList.add('open');c.innerHTML=HOLE}}
+function reveal(){for(const h of holes){if(!h.open&&Math.abs(h.x-pos[0])+Math.abs(h.y-pos[1])<=1){h.open=true;showHole(h);sfx('reveal');const c=cell(h.x,h.y);if(c)pop(c,'A hole! Jump!','#7a5cff')}}}
+function jump(){if(busy||won||caught)return;busy=true;step(lastDir[0],lastDir[1],2);if(!caught)busy=false;if(!won&&!caught)mark()}
 function check(){
   if(won||caught||onBridge())return;
   for(const f of foxes){if(awake(f)&&Math.abs(f.x-pos[0])+Math.abs(f.y-pos[1])<=1){caught=true;
-    sfx('caught');
-    const tt=document.getElementById('toast');tt.innerHTML='Oh no! The fox woke up!<br>Back to the start';tt.classList.add('on');
-    ME.animate?.([{transform:'rotate(0)'},{transform:'rotate(-15deg)'},{transform:'rotate(15deg)'},{transform:'rotate(0)'}],{duration:400,iterations:2});
-    setTimeout(()=>{tt.classList.remove('on');B.querySelectorAll('.trail').forEach(e=>e.classList.remove('trail'));pos=[...start];hist=[];caught=false;busy=false;place();mark()},1500);return}}
+    caught=false;sendBack('Oh no! The fox woke up!','caught');return}}
 }
 function tick(){
   foxes.forEach((f,i)=>{const aw=awake(f);if(aw&&!foxWas[i]&&!won&&Math.abs(f.x-pos[0])+Math.abs(f.y-pos[1])<=3)sfx('whistle');foxWas[i]=aw});
@@ -272,6 +296,9 @@ function sfx(n){
   else if(n=='carrot'){note(88,t,.18,.12,'square');note(93,t+.08,.25,.1,'square')}
   else if(n=='friend')[84,88,91,96,100].forEach((m,i)=>{note(m,t+i*.07,1.1,.12,'sine');note(m+12,t+i*.07,.6,.04,'sine')});
   else if(n=='caught')[67,64,60,55].forEach((m,i)=>note(m,t+i*.16,.3,.14,'triangle'));
+  else if(n=='reveal'){[50,47,43].forEach((m,i)=>note(m,t+i*.09,.25,.14,'square'))}
+  else if(n=='jump'){const o=AC.createOscillator(),gn=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1200,t+.25);gn.gain.setValueAtTime(.15,t);gn.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+.35)}
+  else if(n=='fall'){const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';o.frequency.setValueAtTime(1000,t);o.frequency.exponentialRampToValueAtTime(120,t+.8);gn.gain.setValueAtTime(.16,t);gn.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+.95)}
   else if(n=='whistle'){const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';o.frequency.setValueAtTime(900,t);o.frequency.linearRampToValueAtTime(1800,t+.15);o.frequency.linearRampToValueAtTime(1000,t+.35);gn.gain.setValueAtTime(.0001,t);gn.gain.linearRampToValueAtTime(.12,t+.03);gn.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+.45)}
   }catch(e){}
 }
@@ -301,20 +328,23 @@ function win(){
 }
 function begin(newMaze){
   if(newMaze)make(SIZES[lv]);
-  pos=[...start];moves=0;won=false;busy=false;caught=false;carrots=new Set(orig);got=0;t0=performance.now();
+  pos=[...start];moves=0;won=false;busy=false;caught=false;carrots=new Set(orig);got=0;t0=performance.now();holes.forEach(h=>h.open=false);lastDir=[1,0];
   lost=new Map(lostOrig);hist=[];foxWas=[];fols.forEach(d=>d.remove());fols=[];
   document.getElementById('win').classList.remove('on');draw();
 }
 
 B.addEventListener('click',e=>{
-  const c=e.target.closest('.c.p');if(!c||!c.classList.contains('can'))return;
+  const c=e.target.closest('.c.p');if(!c)return;
+  {const x=+c.dataset.x,y=+c.dataset.y,dx=x-pos[0],dy=y-pos[1];if((Math.abs(dx)==2&&dy==0)||(Math.abs(dy)==2&&dx==0)){const m=holeAt(pos[0]+dx/2,pos[1]+dy/2);if(m?.open){lastDir=[Math.sign(dx),Math.sign(dy)];jump();return}}}
+  if(!c.classList.contains('can'))return;
   const x=+c.dataset.x,y=+c.dataset.y,a=Math.sign(x-pos[0]),b=Math.sign(y-pos[1]);
   slide(a,b,Math.abs(x-pos[0])+Math.abs(y-pos[1]));
 });
-document.querySelectorAll('.pad button').forEach(btn=>btn.addEventListener('click',()=>{const [a,b]=btn.dataset.d.split(',').map(Number);slide(a,b,1)}));
+document.querySelectorAll('.pad button[data-d]').forEach(btn=>btn.addEventListener('click',()=>{const [a,b]=btn.dataset.d.split(',').map(Number);slide(a,b,1)}));
 document.addEventListener('keydown',e=>{
   const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
   if(m){e.preventDefault();slide(...m,1)}
+  else if(e.key==' '||e.code=='Space'){e.preventDefault();jump()}
 });
 let tx,ty;
 B.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
@@ -322,6 +352,7 @@ B.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.c
 document.getElementById('restart').addEventListener('click',()=>begin(false));
 document.getElementById('newmaze').addEventListener('click',()=>begin(true));
 document.getElementById('hint').addEventListener('click',hint);
+document.getElementById('jump').addEventListener('click',jump);
 document.addEventListener('pointerdown',unlock);document.addEventListener('keydown',unlock);
 document.getElementById('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');e.currentTarget.setAttribute('aria-pressed',sound);if(sound){unlock();song()}});
 document.getElementById('next').addEventListener('click',()=>{lv=lv==SIZES.length-1?0:lv+1;save(lv);begin(true)});
