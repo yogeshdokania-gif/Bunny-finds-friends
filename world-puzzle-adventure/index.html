@@ -33,7 +33,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 </style>
 <header>
   <h1>World Puzzle Adventure</h1>
-  <span style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" id="status">Round 1 of 7</span><span class="pill" id="tries">Tries: 0</span><span class="pill" id="timer">Time 0:00</span></span>
+  <span class="pill" id="status">Round 1 of 7</span>
 </header>
 <p class="tip">Seven rounds, seven famous places around the world! Pieces pop out of the blue pipe four at a time, all mixed up from anywhere in the picture. Look at the corner picture, then drag a piece to its spot, or tap a piece and tap where it goes. It clicks into place when it's right. Place them all and the pipe sends more! From round 2, some pieces never come out of the pipe: when the pipe is empty they go into hiding, peeking out from behind things, and you have to find them!</p>
 <p class="tipm">Tap a piece, then tap where it goes on the paper (or drag it)!</p>
@@ -47,6 +47,10 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 #ghost.on{opacity:.35}
 #ref{position:absolute;background:#fff;padding:6px 6px 2px;border-radius:12px;box-shadow:0 4px 0 #d9a93a;text-align:center;font-size:13px;font-weight:700;color:#3b2a10}
 #ref img{display:block;width:100%;aspect-ratio:1;border-radius:6px}
+#hud{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#hud span{background:#fff;color:#3b2a10;border-radius:14px;padding:2px 14px;font-weight:800;box-shadow:0 4px 0 #d9a93a;font-variant-numeric:tabular-nums}
+#timer{font-size:clamp(24px,6vw,34px);color:#e0306f!important}
+#tries{font-size:clamp(16px,4vw,20px)}
 #ref span{display:block;line-height:1.15;padding:3px 0 2px;font-size:12px}
 #pipe{position:absolute}
 #pipe svg{width:100%;height:100%;overflow:visible}
@@ -64,6 +68,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 </style>
 <div id="stage">
   <div id="paper"><img id="ghost" alt=""></div>
+  <div id="hud"><span id="timer">⏱ 0:00</span><span id="tries">Tries: 0</span></div>
   <div id="ref"><img id="refimg" alt="The finished picture"><span id="refname">Make this!</span></div>
   <div id="pipe"></div>
   <div id="tray"></div>
@@ -132,7 +137,7 @@ let saved=0;try{saved=Math.min(6,parseInt(localStorage.getItem('puzzle-round'),1
 const HIDE=[0,1,1,1,2,2,3];
 let tries=0,tStart=0,tEnd=0;
 const fmt=ms=>{const t=Math.floor(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
-setInterval(()=>{if(tStart&&!tEnd)$('timer').textContent='Time '+fmt(performance.now()-tStart)},500);
+setInterval(()=>{if(tStart&&!tEnd)$('timer').textContent='⏱ '+fmt(performance.now()-tStart)},500);
 const showTries=()=>{$('tries').textContent=`Tries: ${tries}`};
 const bestKey=i=>'puzzle-best-'+i;
 const getBest=i=>{try{return parseInt(localStorage.getItem(bestKey(i)),10)||0}catch(e){return 0}};
@@ -183,6 +188,7 @@ function layout(){
   lay={W,B,cell,m,ps,ts,pw,bx,by,refW,pipeW,trayX,trayY,per,trayH,scale:B/600};
   Object.assign(PAPER.style,{left:bx+'px',top:by+'px',width:B+'px',height:B+'px',backgroundImage:'linear-gradient(to right,#e3cf9a 1.5px,transparent 1.5px),linear-gradient(to bottom,#e3cf9a 1.5px,transparent 1.5px)',backgroundSize:`${cell}px ${cell}px`,backgroundPosition:'-0.75px -0.75px'});
   Object.assign(rf.style,{left:(bx+B-refW)+'px',top:'4px',zIndex:6});
+  Object.assign($('hud').style,{left:bx+'px',top:'6px'});
   Object.assign($('tray').style,{left:trayX+'px',top:trayY+'px',width:(W-trayX-8)+'px',height:trayH+'px'});
   Object.assign($('pipe').style,{left:'8px',top:(trayY+trayH/2-pipeW*.6)+'px',width:pipeW+'px',height:pipeW*1.2+'px',zIndex:6});
   ST.style.height=(trayY+trayH+12)+'px';
@@ -196,7 +202,7 @@ const PIPE=`<svg viewBox="0 0 100 120"><rect x="6" y="10" width="78" height="100
 
 // ---------- game ----------
 async function start(){
-  busy=true;n=ROUNDS[picI];row=0;batch=0;tries=0;showTries();tStart=performance.now();tEnd=0;$('timer').textContent='Time 0:00';
+  busy=true;n=ROUNDS[picI];row=0;batch=0;tries=0;showTries();tStart=performance.now();tEnd=0;$('timer').textContent='⏱ 0:00';
   ST.querySelectorAll('.pc').forEach(e=>e.remove());pieces=[];
   $('win').classList.remove('on');
   img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PICS[picI].svg);
@@ -300,7 +306,7 @@ function rowDone(){
 function sparkle(cx,cy){for(let i=0;i<10;i++){const s=document.createElement('div');s.className='spark';const a=i/10*6.28;s.style.cssText=`left:${cx-5}px;top:${cy-5}px;background:${['#ffe14d','#ff5f9e','#3fa9ff','#4cd964'][i%4]};--dx:${Math.cos(a)*45}px;--dy:${Math.sin(a)*45}px`;ST.appendChild(s);setTimeout(()=>s.remove(),700)}}
 function pop(x,y,t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';ST.appendChild(d);setTimeout(()=>d.remove(),1100)}
 function win(){
-  tEnd=performance.now();const took=tEnd-tStart;$('timer').textContent='Time '+fmt(took);
+  tEnd=performance.now();const took=tEnd-tStart;$('timer').textContent='⏱ '+fmt(took);
   let bt=0;try{bt=parseInt(localStorage.getItem('puzzle-time-'+picI),10)||0}catch(e){}
   if(!bt||took<bt){try{localStorage.setItem('puzzle-time-'+picI,String(Math.round(took)))}catch(e){}}
   song();
