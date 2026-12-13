@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fun with Aadya</title>
+<meta name="description" content="Free browser games invented by Aadya: a bunny maze adventure and a world puzzle adventure. Play on a phone or computer, no login needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#231a2e);--ink:light-dark(#2e2140,#fbf3ff);--card:light-dark(#ffffff,#33264a);--pink:#ff5f9e;--sky:#3fa9ff;--sun:#ffc21a;--grass:#5ab94a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(180deg,#7fd3ff 0%,#bfe9ff 70%,var(--bg) 100%);position:relative;overflow:hidden;padding:28px 16px 120px;text-align:center}
+.hero>*:not(.cloud):not(.scene){position:relative;z-index:1}
+.hero h1{font-size:clamp(44px,11vw,84px);line-height:1;margin:6px 0 8px;font-weight:800;color:#2e2140;text-shadow:0 4px 0 #fff}
+.hero h1 span{color:var(--pink)}
+.hero p{max-width:560px;margin:0 auto;font-size:clamp(17px,2.4vw,20px);color:#2e2140}
+.hero svg.scene{position:absolute;left:0;right:0;bottom:0;width:100%;height:100px;pointer-events:none;z-index:0}
+.cloud{position:absolute;z-index:0;background:#fff;border-radius:50px;opacity:.9;animation:drift 30s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:50%;height:150%;left:15%;top:-60%}.cloud::after{width:35%;height:120%;right:12%;top:-40%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.badge{display:inline-flex;gap:8px;align-items:center;background:#fff;border-radius:999px;padding:4px 14px;font-weight:700;font-size:15px;box-shadow:0 3px 0 #ffd36b;color:#2e2140}
+</style>
+<header class="hero">
+  <div class="cloud" style="width:120px;height:36px;top:40px;left:0;animation-duration:38s"></div>
+  <div class="cloud" style="width:90px;height:28px;top:110px;left:0;animation-delay:-14s"></div>
+  <span class="badge">Games invented by a young game designer</span>
+  <h1>Fun with <span>Aadya</span></h1>
+  <p>Every game here started as Aadya's idea: she dreams up the characters, the tricks and the surprises, and they get built together with Papa and Claude. Pick one and play!</p>
+  <svg class="scene" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q300 10 600 60T1200 50V120H0Z" fill="#8bd46a"/><path d="M0 95Q350 55 700 90T1200 85V120H0Z" fill="#5ab94a"/></svg>
+</header>
+
+<style>
+main{max-width:1080px;margin:0 auto;padding:10px 16px 40px}
+h2{font-size:clamp(28px,5vw,38px);line-height:1.1;margin:18px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.game{background:var(--card);border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 0 var(--c,#ffd36b);transition:transform .15s}
+.game:hover{transform:translateY(-4px)}
+.icon{width:100%;aspect-ratio:16/10;border-radius:20px;display:grid;place-items:center;background:var(--b,#e8f6ff);overflow:hidden}
+.icon svg{width:min(70%,220px);height:auto}
+.game h3{font-size:28px;line-height:1.1;margin:4px 0 0}
+.game p{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.tags span{background:light-dark(#fff2c4,#4a3a66);border-radius:999px;padding:1px 10px;font-size:14px;font-weight:700}
+.play{margin-top:auto;display:inline-flex;justify-content:center;align-items:center;gap:8px;text-decoration:none;font-weight:800;font-size:20px;min-height:52px;border-radius:18px;background:var(--pink);color:#fff;box-shadow:0 5px 0 #c23b74}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #c23b74}
+.play:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.soon{border:3px dashed light-dark(#e8c46a,#7a6aa0);background:transparent;box-shadow:none;align-items:center;justify-content:center;text-align:center;min-height:260px}
+.soon .q{font-size:64px;line-height:1;font-weight:800;color:var(--sun)}
+</style>
+<main>
+  <h2>Aadya's games</h2>
+  <div class="grid" id="games"></div>
+</main>
+
+<style>
+.how{max-width:1080px;margin:0 auto;padding:0 16px 30px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.step{background:var(--card);border-radius:22px;padding:16px}
+.step b{display:block;font-size:20px}
+footer{text-align:center;padding:20px 16px 36px;font-size:15px;opacity:.85}
+</style>
+<section class="how">
+  <h2>How a game gets made</h2>
+  <div class="steps">
+    <div class="step"><b>1. Aadya imagines it</b>Who is in the game, what they do, and what makes it tricky.</div>
+    <div class="step"><b>2. It gets built</b>Papa and Claude turn her words into a real game you can play.</div>
+    <div class="step"><b>3. She tests it</b>Too easy? Add a sleepy fox or a hidden hole! Too hard? Make it smaller.</div>
+    <div class="step"><b>4. You play it</b>Works on phones and computers. No login, no ads, nothing to install.</div>
+  </div>
+</section>
+<footer>Made with love by Aadya and family · Your progress in each game is saved only on your own device.</footer>
+
+<script>
+{
+// Visitor counter (GoatCounter): counts visits to this page. No cookies, nothing personal.
+const GOATCOUNTER='aadya-games';
+if(GOATCOUNTER){const t=document.createElement('script');t.async=true;t.src='https://gc.zgo.at/count.js';t.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.appendChild(t)}
+
+// Icons for the games (original drawings)
+const bunny=`<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="36" cy="26" rx="9" ry="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="36" cy="28" rx="4" ry="15" fill="#ffb3c8"/><ellipse cx="64" cy="26" rx="9" ry="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="64" cy="28" rx="4" ry="15" fill="#ffb3c8"/><ellipse cx="50" cy="74" rx="30" ry="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><circle cx="50" cy="56" r="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><circle cx="42" cy="53" r="3.5" fill="#222"/><circle cx="58" cy="53" r="3.5" fill="#222"/><ellipse cx="50" cy="61" rx="3.5" ry="2.5" fill="#ff7fa8"/><path d="M45 65q5 4 10 0" stroke="#3a2a2a" stroke-width="2" fill="none"/><circle cx="35" cy="62" r="4" fill="#ffb3c8" opacity=".7"/><circle cx="65" cy="62" r="4" fill="#ffb3c8" opacity=".7"/><path d="M40 36l10 5-10 5zM60 36l-10 5 10 5z" fill="#ff5f9e"/><circle cx="50" cy="41" r="3" fill="#ff5f9e"/></svg>`;
+const ICONS={
+ bunny:`<svg viewBox="0 0 220 140" aria-hidden="true"><rect x="0" y="0" width="220" height="140" fill="#8fd16a"/>${[[0,0],[40,0],[80,0],[160,0],[0,40],[120,40],[200,40],[0,80],[40,80],[120,80],[160,80],[0,120],[80,120],[200,120]].map(([x,y])=>`<circle cx="${x+20}" cy="${y+22}" r="18" fill="#2f8a3a"/><circle cx="${x+20}" cy="${y+16}" r="14" fill="#3fa94a"/>`).join('')}<path d="M40 40h80v40h40v40" fill="none" stroke="#f8e7bb" stroke-width="30" stroke-linejoin="round"/><path d="M160 120h40" stroke="#f8e7bb" stroke-width="30"/><svg x="22" y="18" width="46" height="46">${bunny.replace('<svg ','<svg width="46" height="46" ')}</svg><g transform="translate(150 100)"><path d="M8 -6q14-8 28 0q-4 28-14 40q-10-12-14-40z" transform="scale(.6)" fill="#ff8a1f" stroke="#c25a00" stroke-width="3"/></g><g transform="translate(176 96)"><path d="M0 12l6 12h20l6-12-11 7H11z" fill="#ff7a1a"/><path d="M1 24q15-6 30 0q-2 14-15 18q-13-4-15-18z" fill="#ff8a2a"/><text x="22" y="10" font-size="11" font-weight="800" fill="#5b4bd6" font-family="sans-serif">z</text></g><path d="M100 48a26 18 0 0 1 52 0" fill="none" stroke="#ff4d4d" stroke-width="4"/><path d="M104 48a22 14 0 0 1 44 0" fill="none" stroke="#ffe14d" stroke-width="4"/><path d="M108 48a18 10 0 0 1 36 0" fill="none" stroke="#3fa9ff" stroke-width="4"/></svg>`,
+ puzzle:`<svg viewBox="0 0 220 140" aria-hidden="true"><rect width="220" height="140" fill="#ffd166"/><rect x="18" y="16" width="112" height="112" rx="6" fill="#fffdf7"/><g stroke="#e3cf9a" stroke-width="2"><path d="M55 16v112M92 16v112M18 53h112M18 90h112"/></g><clipPath id="pc"><path d="M18 16h37v37H18zM55 16h37v37H55zM18 53h37v37H18z"/></clipPath><g clip-path="url(#pc)"><rect x="18" y="16" width="112" height="112" fill="#8fd8ff"/><path d="M60 125L74 30L88 125" fill="none" stroke="#7a5230" stroke-width="5"/><circle cx="36" cy="36" r="10" fill="#ffd23f"/><path d="M18 80h74" stroke="#8ccf6a" stroke-width="20"/></g><path d="M92 53h37v37H92z" fill="#8ccf6a" opacity=".9"/><rect x="146" y="70" width="58" height="46" rx="12" fill="#3aa0ff"/><ellipse cx="204" cy="93" rx="8" ry="23" fill="#1a4f94"/><path d="M150 28h22a7 7 0 1 1 10 0h10v22a7 7 0 1 0 0 10v10h-42z" fill="#ff5f9e" stroke="#fff" stroke-width="3" transform="rotate(-12 170 45)"/></svg>`,
+};
+// ---- Add each new game to this list ----
+const GAMES=[
+ {name:'Bunny finds friends',icon:'bunny',color:'#5ab94a',bg:'#e5f7da',url:'https://yogeshdokania-gif.github.io/Bunny-finds-friends/',
+  about:"Help the little rabbit hop through a garden maze to reach its three friends. Collect carrots, rescue lost baby bunnies, sneak past sleeping foxes and jump over hidden holes!",
+  tags:['Maze','5 levels','Sleepy foxes','Rainbow bridge','Hidden holes']},
+ {name:'World Puzzle Adventure',icon:'puzzle',color:'#ffb703',bg:'#fff1c2',url:'https://yogeshdokania-gif.github.io/Bunny-finds-friends/world-puzzle-adventure/',
+  about:"Pieces pop out of a magic pipe. Put them together to build famous places like the Taj Mahal, the Eiffel Tower and the Pyramids, find the pieces that go into hiding, and learn a fun fact about each place.",
+  tags:['Jigsaw','7 rounds','Hidden pieces','Timer','Fun facts']},
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('games').innerHTML=GAMES.map(g=>`<article class="game" style="--c:${g.color};--b:${g.bg}">
+  <div class="icon">${ICONS[g.icon]||''}</div>
+  <h3>${esc(g.name)}</h3>
+  <div class="tags">${g.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+  <p>${esc(g.about)}</p>
+  <a class="play" href="${g.url}">Play now ▶</a>
+</article>`).join('')+`<article class="game soon"><div class="q">?</div><h3>Next game</h3><p>Aadya is dreaming up the next one. Check back soon!</p></article>`;
+}
+</script>
+</body>
+</html>

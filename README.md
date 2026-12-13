@@ -1,3 +1,9 @@
+# Fun with Aadya
+
+All of Aadya's games in one place: https://yogeshdokania-gif.github.io/Bunny-finds-friends/fun-with-aadya/
+
+To add a new game, add an entry to the `GAMES` list (and an icon to `ICONS`) in `fun-with-aadya/index.html`.
+
 # Bunny finds friends
 
 A maze game designed by Adya. Help the rabbit hop past bushes, rocks and sleepy foxes to reach its three friends, collecting carrots and lost baby bunnies on the way.
