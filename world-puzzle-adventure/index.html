@@ -97,7 +97,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
     <div id="stars" style="font-size:40px;color:#ffc21a;letter-spacing:4px"></div>
     <p id="wp"></p>
     <div id="fact" style="background:#fff6d8;border-radius:14px;padding:10px 12px;margin:6px 0 12px;text-align:start;font-size:15px;line-height:1.4"></div>
-    <div class="row2"><button id="nextpic" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74">Next round</button></div>
+    <div class="row2"><button id="say">🔊 Hear it</button><button id="nextpic" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74">Next round</button></div>
   </div>
 </div>
 
@@ -305,6 +305,13 @@ function rowDone(){
 }
 function sparkle(cx,cy){for(let i=0;i<10;i++){const s=document.createElement('div');s.className='spark';const a=i/10*6.28;s.style.cssText=`left:${cx-5}px;top:${cy-5}px;background:${['#ffe14d','#ff5f9e','#3fa9ff','#4cd964'][i%4]};--dx:${Math.cos(a)*45}px;--dy:${Math.sin(a)*45}px`;ST.appendChild(s);setTimeout(()=>s.remove(),700)}}
 function pop(x,y,t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';ST.appendChild(d);setTimeout(()=>d.remove(),1100)}
+// read the place's name and fun fact aloud (uses the device's own voice)
+function speakFact(){
+  try{const ss=window.speechSynthesis;if(!ss||!sound)return;ss.cancel();
+    const p=PICS[picI],u=new SpeechSynthesisUtterance(`You made ${p.name.replace(',',' in')}! ${p.fact}`);
+    const v=ss.getVoices().find(v=>/en[-_]IN/i.test(v.lang))||ss.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
+    u.rate=.92;u.pitch=1.1;ss.speak(u)}catch(e){}
+}
 function win(){
   tEnd=performance.now();const took=tEnd-tStart;$('timer').textContent='⏱ '+fmt(took);
   let bt=0;try{bt=parseInt(localStorage.getItem('puzzle-time-'+picI),10)||0}catch(e){}
@@ -321,6 +328,7 @@ function win(){
   $('wp').textContent+=` You used ${tries} tries for ${pcs} pieces`+(tries==pcs?' — perfect, no mistakes!':'.')+(old&&tries<old?` New best (was ${old})!`:old?` Your best is ${Math.min(old,tries)}.`:'');
   $('wp').textContent+=` Time: ${fmt(took)}`+(bt&&took<bt?` (new fastest!)`:bt?` (fastest: ${fmt(bt)})`:'')+'.';
   $('fact').innerHTML='<b>Did you know?</b> ';$('fact').append(PICS[picI].fact);
+  setTimeout(speakFact,1900);
   $('nextpic').textContent=last?'Play again from round 1':'Next round';
   $('win').classList.add('on');
   for(let i=0;i<18;i++){const h=document.createElement('div');h.className='heart';h.textContent='♥';h.style.left=Math.random()*100+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.color=['#ff5f9e','#3fa9ff','#7a5cff','#fff'][i%4];document.body.appendChild(h);setTimeout(()=>h.remove(),3400)}
@@ -335,7 +343,8 @@ $('pipe').innerHTML=PIPE;
 $('peek').addEventListener('click',()=>{unlock();$('ghost').classList.add('on');setTimeout(()=>$('ghost').classList.remove('on'),1600);hid.filter(p=>p.hide&&p.out).forEach(p=>p.el.animate?.([{translate:'0 0'},{translate:'-6px 0'},{translate:'6px 0'},{translate:'0 0'}],{duration:300,iterations:4}))});
 $('again').addEventListener('click',()=>{unlock();start()});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');if(sound){unlock();sfx('row')}});
-$('nextpic').addEventListener('click',()=>{picI=(picI+1)%PICS.length;picker();start()});
+$('say').addEventListener('click',()=>{unlock();const was=sound;sound=true;speakFact();sound=was});
+$('nextpic').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}picI=(picI+1)%PICS.length;picker();start()});
 document.addEventListener('pointerdown',unlock);
 const ro=new ResizeObserver(()=>{if(pieces.length)layout()});ro.observe(ST);
 picker();start();
