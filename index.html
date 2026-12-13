@@ -284,9 +284,7 @@ function jump(){
   const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
   const hd=dirs.filter(v=>holeAt(pos[0]+v[0],pos[1]+v[1])?.open&&canLand(v));
   if(hd.length)d=hd.find(v=>v[0]==lastDir[0]&&v[1]==lastDir[1])||hd[0];
-  else if(canLand(lastDir))d=lastDir;
-  else d=dirs.find(canLand);
-  if(!d){sfx('bump');return}
+  if(!d){sfx('bump');const tt=document.getElementById('toast');tt.innerHTML=holes.some(h=>h.open)?'Hop right next to the hole,<br>then press Jump!':'No hole here yet!<br>Jump works next to a hole';tt.classList.add('on');clearTimeout(jump.t);jump.t=setTimeout(()=>tt.classList.remove('on'),1400);return}
   busy=true;step(d[0],d[1],2);if(!caught)busy=false;if(!won&&!caught)mark();
 }
 function check(){
