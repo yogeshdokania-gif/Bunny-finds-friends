@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Puzzle Adventure</title>
+<meta name="claude:search" content="A children's jigsaw puzzle game. The finished picture shows in the corner, and real jigsaw pieces pop out of a round pipe four at a time, mixed from all over the picture; drag each piece onto the blank paper and it snaps into place, and when the tray is empty the next batch comes out. In later rounds a few pieces go into hiding and must be found. Seven rounds of original drawings of famous places, a fairy-tale castle, the Taj Mahal, the Eiffel Tower, the pyramids, the Great Wall, Big Ben and the Sydney Opera House, growing from 4 to 36 pieces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd166,#3a2c0c);--ink:light-dark(#3b2a10,#fff4d6);--card:light-dark(#ffffffcc,#00000055);--pink:#ff5f9e;--pipe:#3aa0ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:46px;padding:4px 16px;font-weight:700;background:#fff;color:#3b2a10;box-shadow:0 4px 0 #c99a2e}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a2e}
+button[aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74}
+button:focus-visible{outline:3px solid #3b2a10;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:780px;margin:0 auto;padding:14px 16px 4px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
+.pill{background:var(--card);border-radius:999px;padding:4px 14px;font-weight:700}
+.tip{max-width:780px;margin:0 auto;padding:0 16px 6px;font-size:16px}
+.pick{max-width:780px;margin:0 auto;padding:4px 16px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick img{width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-right:6px}
+.pick .sep{flex-basis:100%;height:0}
+.tipm{display:none}
+@media(max-width:600px){h1{font-size:28px}.tip{display:none}.tipm{display:block;max-width:780px;margin:0 auto;padding:0 16px 4px;font-size:15px}.pick{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.pick button{flex:none;min-height:40px;padding:2px 10px}.pick img{width:28px;height:28px}header{padding-top:8px}}
+</style>
+<header>
+  <h1>World Puzzle Adventure</h1>
+  <span style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" id="status">Round 1 of 7</span><span class="pill" id="tries">Tries: 0</span></span>
+</header>
+<p class="tip">Seven rounds, seven famous places around the world! Pieces pop out of the blue pipe four at a time, all mixed up from anywhere in the picture. Look at the corner picture, then drag a piece to its spot, or tap a piece and tap where it goes. It clicks into place when it's right. Place them all and the pipe sends more! From round 2, some pieces never come out of the pipe: when the pipe is empty they go into hiding, peeking out from behind things, and you have to find them!</p>
+<p class="tipm">Tap a piece, then tap where it goes on the paper (or drag it)!</p>
+<div class="pick" id="pick"></div>
+
+<style>
+#stage{position:relative;max-width:780px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#paper{position:absolute;z-index:1;background:#fffdf7;border-radius:6px;box-shadow:0 6px 0 #d9a93a,0 10px 24px #0002}
+#paper .row{position:absolute;left:0;right:0;background:#ffd16633;border-top:2px dashed #e6b54a;border-bottom:2px dashed #e6b54a;transition:top .4s}
+#ghost{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:6px}
+#ghost.on{opacity:.35}
+#ref{position:absolute;background:#fff;padding:6px 6px 2px;border-radius:12px;box-shadow:0 4px 0 #d9a93a;text-align:center;font-size:13px;font-weight:700;color:#3b2a10}
+#ref img{display:block;width:100%;border-radius:6px}
+#pipe{position:absolute}
+#pipe svg{width:100%;height:100%;overflow:visible}
+#tray{position:absolute;border-radius:18px;background:var(--card)}
+.pc{position:absolute;cursor:grab;filter:drop-shadow(0 3px 2px #0005);transform-origin:0 0;transform:scale(var(--k,1));transition:left .5s cubic-bezier(.3,1.4,.6,1),top .5s cubic-bezier(.3,1.4,.6,1),transform .3s}
+.pc.drag{transition:transform .15s;cursor:grabbing;--k:1.04!important;filter:drop-shadow(0 8px 6px #0006);z-index:9999}
+.pc.lock{cursor:default;filter:none;transition:left .15s,top .15s;--k:1!important}
+.pc.new{--k:.08!important}
+.pc.sel{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px #ff5f9e) drop-shadow(0 0 3px #ff5f9e);animation:wig .8s ease-in-out infinite}
+@keyframes wig{50%{rotate:4deg}}
+.spark{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:999;animation:spark .6s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.pop{position:absolute;z-index:999;font-weight:800;font-size:22px;color:#ff5f9e;pointer-events:none;animation:up 1s ease-out forwards;white-space:nowrap;text-shadow:0 2px 0 #fff}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+</style>
+<div id="stage">
+  <div id="paper"><img id="ghost" alt=""></div>
+  <div id="ref"><img id="refimg" alt="The finished picture">Make this!</div>
+  <div id="pipe"></div>
+  <div id="tray"></div>
+</div>
+
+<style>
+.tools{max-width:780px;margin:18px auto 28px;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#win{position:fixed;inset:0;display:none;place-items:center;background:#0006;z-index:2000;padding:16px}
+#win.on{display:grid}
+.box{background:#fff;color:#3b2a10;border-radius:28px;padding:22px;text-align:center;max-width:380px;width:100%;box-shadow:0 10px 0 #ff5f9e}
+.box h2{font-size:38px;line-height:1.05;margin:4px 0 8px}
+.box img{width:200px;border-radius:12px;margin:0 auto 8px;display:block}
+.box .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.heart{position:fixed;top:-40px;z-index:2001;font-size:28px;animation:fall 2.4s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(260deg)}}
+</style>
+<div class="tools">
+  <button id="peek">Peek at the picture</button>
+  <button id="again">Start again</button>
+  <button id="snd" aria-pressed="false">Sound: on</button>
+</div>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div class="box">
+    <img id="winimg" alt="">
+    <h2 id="wt">You did it!</h2>
+    <div id="stars" style="font-size:40px;color:#ffc21a;letter-spacing:4px"></div>
+    <p id="wp"></p>
+    <div class="row2"><button id="nextpic" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74">Next round</button></div>
+  </div>
+</div>
+
+<script>
+{
+// Visitor counter (GoatCounter). Counts page views automatically; track() sends game events.
+const GOATCOUNTER='aadya-games';   // site code; '' turns tracking off
+const GAME='world-puzzle-adventure';
+if(GOATCOUNTER){const t=document.createElement('script');t.async=true;t.src='https://gc.zgo.at/count.js';t.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.appendChild(t)}
+const track=(name,title)=>{try{window.goatcounter?.count?.({path:`${GAME}/${name}`,title:title||name,event:true})}catch(e){}};
+const $=id=>document.getElementById(id);
+const ST=$('stage'),PAPER=$('paper');
+// ---------- pictures (original drawings) ----------
+const bunny=(fur,inner,bow)=>`<svg viewBox="0 0 100 100"><ellipse cx="36" cy="26" rx="9" ry="22" fill="${fur}" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="36" cy="28" rx="4" ry="15" fill="${inner}"/><ellipse cx="64" cy="26" rx="9" ry="22" fill="${fur}" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="64" cy="28" rx="4" ry="15" fill="${inner}"/><ellipse cx="50" cy="74" rx="30" ry="22" fill="${fur}" stroke="#3a2a2a" stroke-width="3"/><circle cx="50" cy="56" r="22" fill="${fur}" stroke="#3a2a2a" stroke-width="3"/><circle cx="42" cy="53" r="3.5" fill="#222"/><circle cx="58" cy="53" r="3.5" fill="#222"/><circle cx="43" cy="52" r="1.2" fill="#fff"/><circle cx="59" cy="52" r="1.2" fill="#fff"/><ellipse cx="50" cy="61" rx="3.5" ry="2.5" fill="#ff7fa8"/><path d="M45 65q5 4 10 0" stroke="#3a2a2a" stroke-width="2" fill="none"/><circle cx="35" cy="62" r="4" fill="#ffb3c8" opacity=".7"/><circle cx="65" cy="62" r="4" fill="#ffb3c8" opacity=".7"/>${bow?`<path d="M40 36l10 5-10 5zM60 36l-10 5 10 5z" fill="${bow}"/><circle cx="50" cy="41" r="3" fill="${bow}"/>`:''}</svg>`;
+const at=(svg,x,y,w)=>svg.replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${w}" `);
+const flower=(x,y,c)=>`<path d="M${x} ${y}v40" stroke="#2f7d32" stroke-width="5"/>${[0,72,144,216,288].map(a=>`<circle cx="${x+Math.cos(a*Math.PI/180)*11}" cy="${y+Math.sin(a*Math.PI/180)*11}" r="9" fill="${c}"/>`).join('')}<circle cx="${x}" cy="${y}" r="7" fill="#ffd23f"/>`;
+const CARROT=`<svg viewBox="0 0 100 100"><path d="M50 18q-6-12-16-12q4 10 12 16M50 18q2-14 12-16q-2 12-8 18M50 18q12-6 22 0q-10 6-18 6" fill="#3fa94a" stroke="#2b7a33" stroke-width="3"/><path d="M34 26q16-8 32 0q-6 40-16 68q-10-28-16-68z" fill="#ff8a1f" stroke="#c25a00" stroke-width="3"/></svg>`;
+const rainbow=(cx,cy)=>['#ff4d4d','#ff9f1a','#ffe14d','#4cd964','#3fa9ff','#8a5cff'].map((c,i)=>`<path d="M${cx-230+i*14} ${cy}A${230-i*14} ${230-i*14} 0 0 1 ${cx+230-i*14} ${cy}" fill="none" stroke="${c}" stroke-width="14"/>`).join('');
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const sky=(a,b)=>`<defs><linearGradient id="sk" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="600" height="600" fill="url(#sk)"/>`;
+const cloud=(x,y,k=1)=>`<g fill="#fff" opacity=".95" transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="0" rx="60" ry="24"/><ellipse cx="30" cy="-16" rx="38" ry="26"/><ellipse cx="-28" cy="-8" rx="30" ry="20"/></g>`;
+const sun=(x,y,r,c='#ffd23f')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const burst=(x,y,c)=>`<g stroke="${c}" stroke-width="5" stroke-linecap="round">${Array.from({length:10},(_,i)=>{const a=i/10*6.283;return`<path d="M${x+Math.cos(a)*12} ${y+Math.sin(a)*12}L${x+Math.cos(a)*40} ${y+Math.sin(a)*40}"/>`}).join('')}</g><circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`;
+const svg=b=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">${b}</svg>`;
+const tower=(x,w,top,bot,roof,wall)=>`<rect x="${x}" y="${top}" width="${w}" height="${bot-top}" fill="${wall}" stroke="#7a6a9a" stroke-width="3"/><path d="M${x-8} ${top}L${x+w/2} ${top-w*1.3}L${x+w+8} ${top}Z" fill="${roof}" stroke="#9a2a5a" stroke-width="3"/><path d="M${x+w/2} ${top-w*1.3}v-26" stroke="#555" stroke-width="3"/><path d="M${x+w/2} ${top-w*1.3-26}l22 7-22 7z" fill="#ffd23f"/><rect x="${x+w/2-6}" y="${top+20}" width="12" height="20" rx="6" fill="#4a3a6a"/>`;
+const PICS=[
+ {name:'Fairy-tale castle',svg:svg(`${sky('#8a6cff','#ffc3e1')}${burst(90,90,'#ffe14d')}${burst(510,80,'#7ef0ff')}${burst(470,190,'#ff7ab8')}${Array.from({length:30},()=>`<circle cx="${rnd()*600|0}" cy="${rnd()*230|0}" r="2" fill="#fff"/>`).join('')}<path d="M0 470Q150 420 300 460T600 450V600H0Z" fill="#6cc24a"/><path d="M0 520Q200 490 380 530T600 520V600H0Z" fill="#4fa83a"/><rect x="170" y="300" width="260" height="170" fill="#f1e8ff" stroke="#7a6a9a" stroke-width="3"/><path d="M170 300h260" stroke="#7a6a9a" stroke-width="3"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${170+i*39}" y="286" width="22" height="16" fill="#f1e8ff" stroke="#7a6a9a" stroke-width="3"/>`).join('')}${tower(130,54,240,470,'#ff5f9e','#e8dcff')}${tower(416,54,240,470,'#ff5f9e','#e8dcff')}${tower(262,76,170,470,'#3fa9ff','#f6f0ff')}${tower(205,40,250,300,'#ffb703','#e8dcff')}${tower(355,40,250,300,'#ffb703','#e8dcff')}<path d="M265 470v-70a35 35 0 0 1 70 0v70z" fill="#8a4b2a" stroke="#5a2a10" stroke-width="3"/><rect x="200" y="350" width="22" height="34" rx="11" fill="#4a3a6a"/><rect x="378" y="350" width="22" height="34" rx="11" fill="#4a3a6a"/><path d="M230 470h140l30 60H200z" fill="#c9b6ff"/>`)},
+ {name:'Taj Mahal, India',svg:svg(`${sky('#ffb36b','#ffe8c2')}${sun(480,110,50,'#fff1a8')}${cloud(150,110,.9)}<rect y="440" width="600" height="160" fill="#7bc96f"/><path d="M250 600L280 470h40l30 130z" fill="#5ab4e6"/><path d="M270 600L289 480h22l19 120z" fill="#8fd3f5" opacity=".6"/>${[60,110,160,440,490,540].map(x=>`<path d="M${x} 560q-18-60 0-110q18 50 0 110z" fill="#2f7d32"/>`).join('')}<rect x="120" y="420" width="360" height="30" fill="#f4efe6" stroke="#b9ad98" stroke-width="3"/>${[150,450].map(x=>`<rect x="${x-9}" y="215" width="18" height="205" fill="#fbf8f2" stroke="#b9ad98" stroke-width="3"/><path d="M${x-14} 215q14-30 28 0z" fill="#fbf8f2" stroke="#b9ad98" stroke-width="3"/><path d="M${x-12} 280h24M${x-12} 350h24" stroke="#b9ad98" stroke-width="3"/>`).join('')}<rect x="200" y="300" width="200" height="120" fill="#fbf8f2" stroke="#b9ad98" stroke-width="3"/><path d="M270 420v-65q30-40 60 0v65z" fill="#d9cfbd" stroke="#b9ad98" stroke-width="3"/><path d="M215 330q15-20 30 0v40h-30zM355 330q15-20 30 0v40h-30z" fill="#e6ddcb" stroke="#b9ad98" stroke-width="2"/><path d="M240 300q-10-60 60-90q70 30 60 90z" fill="#fbf8f2" stroke="#b9ad98" stroke-width="3"/><path d="M300 210v-34" stroke="#c9a227" stroke-width="5"/><circle cx="300" cy="172" r="6" fill="#c9a227"/>${[222,378].map(x=>`<path d="M${x-22} 300q22-45 44 0z" fill="#fbf8f2" stroke="#b9ad98" stroke-width="3"/><path d="M${x} 262v-12" stroke="#c9a227" stroke-width="3"/>`).join('')}`)},
+ {name:'Eiffel Tower, France',svg:svg(`${sky('#5bbcff','#d6f0ff')}${sun(90,90,45)}${cloud(470,110)}${cloud(250,70,.7)}<path d="M0 500h600v100H0z" fill="#8ccf6a"/><g fill="#d9c6a5" stroke="#9a8460" stroke-width="2">${[[10,420,70,80],[90,440,60,60],[460,430,70,70],[540,410,60,90]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g><g fill="#4a7fb0">${[[10,420],[90,440],[460,430],[540,410]].map(([x,y])=>`<path d="M${x} ${y}l${x==90?30:35} -22 ${x==90?30:35} 22z"/>`).join('')}</g><g fill="none" stroke="#7a5230" stroke-width="7" stroke-linejoin="round"><path d="M300 50L272 210Q250 330 175 505M300 50L328 210Q350 330 425 505"/><path d="M272 210h56M250 320h100M222 400h156"/><path d="M215 505q85-120 170 0"/></g><g stroke="#7a5230" stroke-width="2.5">${Array.from({length:12},(_,i)=>{const y=110+i*32,w=12+i*i*.95;return`<path d="M${300-w} ${y}L${300+w} ${y+30}M${300+w} ${y}L${300-w} ${y+30}"/>`}).join('')}</g><path d="M300 50v-30" stroke="#7a5230" stroke-width="5"/><path d="M300 22l26 8-26 8z" fill="#ff4d6d"/>`)},
+ {name:'Pyramids, Egypt',svg:svg(`${sky('#ff9f43','#ffe0a3')}${sun(470,140,70,'#fff3b0')}<path d="M0 430Q200 390 400 430T600 420V600H0Z" fill="#f2c66d"/><path d="M0 500Q180 470 360 510T600 500V600H0Z" fill="#e8b04f"/><path d="M80 440L230 220L380 440z" fill="#e6b45c"/><path d="M230 220L380 440H260z" fill="#c98f3a"/><path d="M300 450L420 280L540 450z" fill="#e6b45c"/><path d="M420 280L540 450H445z" fill="#c98f3a"/><path d="M20 470L95 370L170 470z" fill="#e6b45c"/><path d="M95 370L170 470H110z" fill="#c98f3a"/>${Array.from({length:5},(_,i)=>`<path d="M${130+i*20} ${350+i*20}h${200-i*40}" stroke="#b78334" stroke-width="2" opacity=".5"/>`).join('')}<g transform="translate(430 520)" fill="#7a4a1e"><ellipse cx="0" cy="0" rx="45" ry="20"/><circle cx="-8" cy="-22" r="14"/><circle cx="18" cy="-18" r="12"/><path d="M38 -6q20-30 28-40l12 4q-6 18-26 44z"/><circle cx="72" cy="-46" r="9"/><path d="M-30 15v35M-10 15v35M15 15v35M35 15v35" stroke="#7a4a1e" stroke-width="7"/></g><g transform="translate(80 520)"><path d="M0 60q5-50-5-90" stroke="#8a5a2a" stroke-width="10" fill="none"/><path d="M-5 -30q-50-10-70 20M-5 -30q-40-30-60-10M-5 -30q40-30 70-5M-5 -30q45-5 60 30M-5 -30q5-40 -5-50" stroke="#2f8a3a" stroke-width="12" fill="none" stroke-linecap="round"/></g>`)},
+ {name:'Great Wall, China',svg:svg(`${sky('#79c8ff','#e4f6ff')}${cloud(120,90)}${cloud(450,70,.8)}${sun(520,150,34)}<path d="M0 330L100 230L200 300L330 180L460 290L600 210V600H0Z" fill="#a8d5a0"/><path d="M0 420L120 320L250 400L380 300L520 380L600 340V600H0Z" fill="#6fbf5f"/><path d="M0 520L150 440L300 500L450 430L600 480V600H0Z" fill="#3f9a3a"/><path d="M-10 560L90 470L170 520L260 410L330 440L420 330L500 360L610 270" fill="none" stroke="#b9875a" stroke-width="30" stroke-linejoin="round"/><path d="M-10 545L90 455L170 505L260 395L330 425L420 315L500 345L610 255" fill="none" stroke="#8a5a32" stroke-width="10" stroke-dasharray="12 10" stroke-linejoin="round"/>${[[90,455],[260,395],[420,315],[560,290]].map(([x,y])=>`<rect x="${x-26}" y="${y-48}" width="52" height="52" fill="#c99a6a" stroke="#7a4a22" stroke-width="3"/><path d="M${x-26} ${y-48}v-10h10v10h10v-10h12v10h10v-10h10v10" fill="none" stroke="#7a4a22" stroke-width="3"/><rect x="${x-8}" y="${y-28}" width="16" height="22" rx="8" fill="#5a3218"/>`).join('')}`)},
+ {name:'Big Ben, London',svg:svg(`${sky('#8fc9ff','#e8f4ff')}${cloud(110,80)}${cloud(470,120,.9)}<rect y="470" width="600" height="130" fill="#4a90c8"/><path d="M0 500q20 -8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" stroke="#7fb8e6" stroke-width="4" fill="none"/><path d="M330 470q70-80 140 0q70-80 140 0v20H330z" fill="#8a9aa8" stroke="#5a6a78" stroke-width="3"/><rect x="330" y="440" width="280" height="22" fill="#9aaab8" stroke="#5a6a78" stroke-width="3"/><rect x="230" y="200" width="90" height="270" fill="#d9b779" stroke="#8a6a3a" stroke-width="3"/>${[250,270,290].map(x=>`<path d="M${x} 230v230" stroke="#b8945a" stroke-width="4"/>`).join('')}<rect x="220" y="140" width="110" height="70" fill="#e6c98d" stroke="#8a6a3a" stroke-width="3"/><circle cx="275" cy="175" r="30" fill="#fffbe8" stroke="#5a4a2a" stroke-width="5"/><path d="M275 175v-20M275 175l14 8" stroke="#222" stroke-width="4" stroke-linecap="round"/><path d="M225 140L275 50L325 140z" fill="#5a6a5a" stroke="#333" stroke-width="3"/><path d="M275 50v-20" stroke="#333" stroke-width="4"/><g transform="translate(40 420)"><rect width="150" height="70" rx="10" fill="#e23b3b"/><rect y="-40" width="150" height="44" rx="10" fill="#e23b3b"/><g fill="#cde8ff">${[10,45,80,115].map(x=>`<rect x="${x}" y="-32" width="26" height="22"/><rect x="${x}" y="12" width="26" height="22"/>`).join('')}</g><circle cx="30" cy="72" r="14" fill="#222"/><circle cx="120" cy="72" r="14" fill="#222"/></g><g transform="translate(520 380)"><rect width="40" height="90" fill="#d42a2a" stroke="#8a1010" stroke-width="3"/><path d="M0 0q20-16 40 0" fill="#d42a2a" stroke="#8a1010" stroke-width="3"/><g fill="#ffe9b0">${[0,1,2].map(i=>`<rect x="6" y="${14+i*22}" width="12" height="16"/><rect x="22" y="${14+i*22}" width="12" height="16"/>`).join('')}</g></g>`)},
+ {name:'Opera House, Australia',svg:svg(`${sky('#6ec6ff','#d8f1ff')}${sun(100,100,46)}${cloud(330,80,.8)}<rect y="400" width="600" height="200" fill="#2f86d0"/><path d="M0 440q30-10 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0" stroke="#8fd0ff" stroke-width="4" fill="none" opacity=".7"/><path d="M380 400q110-190 220-150" fill="none" stroke="#6a7a8a" stroke-width="12"/><path d="M380 400V300M600 400V250" stroke="#6a7a8a" stroke-width="10"/>${Array.from({length:9},(_,i)=>`<path d="M${400+i*22} ${370-i*12}v${30+i*12}" stroke="#6a7a8a" stroke-width="3"/>`).join('')}<rect x="60" y="370" width="320" height="40" fill="#d9c3a3" stroke="#9a8460" stroke-width="3"/>${[[90,370,180,250],[150,370,250,210],[220,370,320,230],[285,370,370,280]].map(([a,b,c,d])=>`<path d="M${a} ${b}Q${a+10} ${d} ${c} ${d}Q${c-20} ${b-40} ${c+10} ${b}z" fill="#ffffff" stroke="#b5c2cc" stroke-width="3"/><path d="M${a+20} ${b}Q${a+30} ${d+30} ${c-10} ${d+20}" stroke="#d6e0e8" stroke-width="3" fill="none"/>`).join('')}<g transform="translate(120 480)"><path d="M0 0h120l-20 26H18z" fill="#ff5f5f"/><path d="M60 0v-90" stroke="#555" stroke-width="5"/><path d="M62 -88l44 80H62z" fill="#fff" stroke="#aaa" stroke-width="2"/><path d="M58 -80l-36 72h36z" fill="#ffe14d"/></g>`)}
+];
+const ROUNDS=[2,3,3,4,5,5,6];
+let saved=0;try{saved=Math.min(6,parseInt(localStorage.getItem('puzzle-round'),10)||0)}catch(e){}
+const HIDE=[0,1,1,1,2,2,3];
+let tries=0;
+const showTries=()=>{$('tries').textContent=`Tries: ${tries}`};
+const bestKey=i=>'puzzle-best-'+i;
+const getBest=i=>{try{return parseInt(localStorage.getItem(bestKey(i)),10)||0}catch(e){return 0}};
+let hid=[];
+let picI=saved,n=3,img=null,pieces=[],row=0,order=[],batch=0,lay=null,H=[],V=[],busy=false,drag=null,zTop=10,best=saved;
+const saveR=v=>{try{localStorage.setItem('puzzle-round',String(v))}catch(e){}};
+
+// ---------- sound ----------
+let AC=null,sound=true;
+function unlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function note(m,t,d,v=.15,type='triangle'){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function sfx(k){if(!sound||!AC)return;try{const t=AC.currentTime+.01;
+  if(k=='pop'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(700,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2)}
+  else if(k=='snap'){note(84,t,.15,.12,'square');note(91,t+.06,.25,.08,'sine')}
+  else if(k=='row')[72,76,79,84].forEach((m,i)=>note(m,t+i*.08,.5,.12,'sine'));
+  else if(k=='pick')note(67,t,.08,.06,'sine');
+}catch(e){}}
+function song(){if(!sound||!AC)return;try{const tune=[[72,1],[76,1],[79,1],[84,2],[83,1],[81,1],[79,2],[76,1],[79,1],[81,1],[83,1],[84,4]],b=.14;let t=AC.currentTime+.05;for(const [m,l] of tune){note(m,t,l*b*1.6);t+=l*b}[72,76,79,84].forEach(m=>note(m,t,.9,.07))}catch(e){}}
+
+// ---------- jigsaw shapes ----------
+function piecePath(ctx,s,m,e){ // e: top,right,bottom,left (+1 tab out, -1 hole, 0 flat)
+  const P=(x0,y0,ux,uy,a,b,t)=>[x0+ux*a*s+uy*b*s*t,y0+uy*a*s-ux*b*s*t];
+  const side=(x0,y0,ux,uy,t)=>{
+    if(!t){ctx.lineTo(x0+ux*s,y0+uy*s);return}
+    const p=(a,b)=>P(x0,y0,ux,uy,a,b,t);
+    ctx.lineTo(...p(.36,0));
+    ctx.bezierCurveTo(...p(.42,0),...p(.30,.22),...p(.5,.22));
+    ctx.bezierCurveTo(...p(.70,.22),...p(.58,0),...p(.64,0));
+    ctx.lineTo(...p(1,0));
+  };
+  ctx.beginPath();ctx.moveTo(m,m);
+  side(m,m,1,0,e[0]);side(m+s,m,0,1,e[1]);side(m+s,m+s,-1,0,e[2]);side(m,m+s,0,-1,e[3]);
+  ctx.closePath();
+}
+// ---------- layout ----------
+function layout(){
+  const W=ST.clientWidth,B=Math.round(Math.min(W-24,Math.max(240,innerHeight*.5),500));
+  const cell=B/n,m=cell*.25,ps=cell+2*m;
+  const refW=Math.min(120,Math.max(78,B*.22));
+  const top=refW*.55+14;
+  const bx=Math.round((W-B)/2),by=top;
+  const pipeW=Math.min(84,ps*.9),trayX=8+pipeW+6,trayY=by+B+26;
+  const avail=W-trayX-14;
+  const ts=Math.min(1,(avail-BATCH*6)/(BATCH*ps),130/ps);
+  const pw=ps*ts,per=Math.max(1,Math.floor(avail/(pw+6))),rows=Math.ceil(BATCH/per);
+  const trayH=rows*(pw+6)+10;
+  lay={W,B,cell,m,ps,ts,pw,bx,by,refW,pipeW,trayX,trayY,per,trayH,scale:B/600};
+  Object.assign(PAPER.style,{left:bx+'px',top:by+'px',width:B+'px',height:B+'px'});
+  Object.assign($('ref').style,{width:refW+'px',left:(Math.min(W-refW-8,bx+B-refW*.6))+'px',top:'4px',zIndex:6});
+  Object.assign($('tray').style,{left:trayX+'px',top:trayY+'px',width:(W-trayX-8)+'px',height:trayH+'px'});
+  Object.assign($('pipe').style,{left:'8px',top:(trayY+trayH/2-pipeW*.6)+'px',width:pipeW+'px',height:pipeW*1.2+'px',zIndex:6});
+  ST.style.height=(trayY+trayH+12)+'px';
+  for(const p of pieces){p.el.style.width=p.el.style.height=ps+'px';if(p.lock)setXY(p,...home(p));else if(p.hide&&p.out)hideAt(p);else if(p.out&&!p.loose){p.el.style.setProperty('--k',ts);setXY(p,...slot(p.slot))}}
+}
+const home=p=>[lay.bx+p.c*lay.cell-lay.m,lay.by+p.r*lay.cell-lay.m];
+const slot=i=>[lay.trayX+6+(i%lay.per)*(lay.pw+6),lay.trayY+5+Math.floor(i/lay.per)*(lay.pw+6)];
+const mouth=()=>[8+lay.pipeW*.6,lay.trayY+lay.trayH/2-lay.pw/2];
+function setXY(p,x,y){p.x=x;p.y=y;p.el.style.left=x+'px';p.el.style.top=y+'px'}
+const PIPE=`<svg viewBox="0 0 100 120"><rect x="6" y="10" width="78" height="100" rx="10" fill="#2f86e0"/><rect x="6" y="10" width="78" height="100" rx="10" fill="url(#pg)"/><defs><linearGradient id="pg" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ff"/><stop offset=".35" stop-color="#3aa0ff"/><stop offset="1" stop-color="#1a5fb0"/></linearGradient></defs><ellipse cx="84" cy="60" rx="14" ry="50" fill="#1a4f94"/><ellipse cx="84" cy="60" rx="9" ry="42" fill="#0c2d58"/><path d="M20 22h50" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg>`;
+
+// ---------- game ----------
+async function start(){
+  busy=true;n=ROUNDS[picI];row=0;batch=0;tries=0;showTries();
+  ST.querySelectorAll('.pc').forEach(e=>e.remove());pieces=[];
+  $('win').classList.remove('on');
+  img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PICS[picI].svg);
+  try{await img.decode()}catch(e){}
+  $('refimg').src=img.src;$('ghost').src=img.src;$('winimg').src=img.src;
+  H=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.5?1:-1));
+  V=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.5?1:-1));
+  const s=600/n,m=s*.25,dpr=Math.min(2,devicePixelRatio||1);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const e=[r==0?0:-V[r-1][c],c==n-1?0:H[r][c],r==n-1?0:V[r][c],c==0?0:-H[r][c-1]];
+    const cv=document.createElement('canvas');cv.width=cv.height=Math.round((s+2*m)*dpr*.9);
+    const k=cv.width/(s+2*m),ctx=cv.getContext('2d');ctx.scale(k,k);
+    piecePath(ctx,s,m,e);ctx.save();ctx.clip();ctx.drawImage(img,-c*s+m,-r*s+m,600,600);ctx.restore();
+    piecePath(ctx,s,m,e);ctx.lineWidth=3;ctx.strokeStyle='#ffffffcc';ctx.stroke();ctx.lineWidth=1.2;ctx.strokeStyle='#0005';ctx.stroke();
+    cv.className='pc';cv.setAttribute('aria-label',`Puzzle piece, row ${r+1}, column ${c+1}`);
+    cv.style.display='none';ST.appendChild(cv);
+    const p={r,c,el:cv,lock:false,out:false,slot:0,x:0,y:0};pieces.push(p);
+    cv.addEventListener('pointerdown',ev=>grab(ev,p));
+  }
+  order=[...pieces].sort(()=>Math.random()-.5);
+  hid=order.splice(0,HIDE[picI]);hid.forEach((p,i)=>{p.hide=true;p.spot=i});
+  layout();status();busy=false;
+  dispense();
+}
+function status(){const d=pieces.filter(p=>p.lock).length,h=hid.filter(p=>p.hide&&p.out).length;$('status').textContent=`Round ${picI+1} of 7 · ${d} of ${n*n} pieces`+(h?` · ${h} hiding!`:'')}
+// hiding places: tucked behind the paper, the picture card and the pipe, just peeking out
+function spotXY(i){const w=lay.ps*.5,rf=$('ref'),rx=parseFloat(rf.style.left),pt=parseFloat($('pipe').style.top);
+  return [[lay.bx-w*.45,lay.by+lay.B*.42,0],[rx-w*.5,4+lay.refW*.55,5],[lay.bx+lay.B-w*.55,lay.by+lay.B-w*.5,0],[8+lay.pipeW*.15,pt-w*.5,5],[lay.bx+lay.B*.3,lay.by-w*.5,0]][i%5]}
+function hideAt(p){const [x,y,z]=spotXY(p.spot);p.el.style.setProperty('--k',.5);p.el.style.zIndex=z;setXY(p,x,y)}
+function revealHidden(){
+  sfx('row');pop(lay.bx+lay.B/2-120,lay.by+lay.B/2-20,hid.length==1?'1 piece is missing! Find it!':`${hid.length} pieces are missing! Find them!`);
+  hid.forEach((p,i)=>setTimeout(()=>{p.out=true;p.el.style.display='block';p.el.style.transition='none';hideAt(p);void p.el.offsetWidth;p.el.style.transition='';},400+i*200));
+  setTimeout(status,800);
+}
+const BATCH=4; // pieces the pipe pops out at a time
+const cur=()=>order.slice(batch*BATCH,batch*BATCH+BATCH);
+function dispense(){
+  cur().forEach((p,i)=>setTimeout(()=>{
+    p.out=true;p.loose=false;p.slot=i;p.el.style.display='block';p.el.style.zIndex=++zTop;p.el.style.setProperty('--k',lay.ts);
+    p.el.classList.add('new');p.el.style.transition='none';setXY(p,...mouth());void p.el.offsetWidth;p.el.style.transition='';
+    requestAnimationFrame(()=>{p.el.classList.remove('new');setXY(p,...slot(i))});
+    sfx('pop');
+    $('pipe').animate?.([{transform:'scale(1)'},{transform:'scale(1.12,.9)'},{transform:'scale(1)'}],{duration:220});
+  },350+i*380));
+}
+let sel=null; // piece chosen by tapping
+function choose(p){if(sel)sel.el.classList.remove('sel');sel=p;if(p){p.el.classList.add('sel');p.el.style.zIndex=++zTop;sfx('pick')}}
+function grab(ev,p){
+  if(p.lock||busy)return;unlock();ev.preventDefault();
+  p.el.setPointerCapture(ev.pointerId);p.el.style.zIndex=++zTop;
+  const rect=ST.getBoundingClientRect();
+  drag={p,id:ev.pointerId,sx:ev.clientX,sy:ev.clientY,ox:p.x,oy:p.y,moved:false,dx:lay.ps/2,dy:lay.ps/2,rect};
+}
+ST.addEventListener('pointermove',ev=>{
+  if(!drag||ev.pointerId!==drag.id)return;const rect=ST.getBoundingClientRect(),p=drag.p;
+  if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<10)return;
+    drag.moved=true;choose(null);p.el.classList.add('drag');p.el.style.setProperty('--k',1);sfx('pick');found(p)}
+  const x=Math.max(-lay.ps/2,Math.min(lay.W-lay.ps/2,ev.clientX-rect.left-drag.dx)),y=Math.max(-lay.ps/2,Math.min(ST.clientHeight-lay.ps/2,ev.clientY-rect.top-drag.dy));
+  setXY(p,x,y);
+});
+function found(p){if(p.hide){p.hide=false;p.slot=-1;sfx('row');pop(p.x,p.y,'Found it!');setTimeout(status,50)}}
+function lockPiece(p){
+  const [hx,hy]=home(p);
+  p.lock=true;p.out=false;p.loose=false;p.el.classList.remove('sel','drag');p.el.classList.add('lock');p.el.style.zIndex=2;setXY(p,hx,hy);sfx('snap');sparkle(hx+lay.ps/2,hy+lay.ps/2);
+  status();if(pieces.every(q=>q.lock)){setTimeout(win,500);return}
+  if(cur().length&&cur().every(q=>q.lock))rowDone();
+}
+function backHome(p){if(p.slot>=0){p.loose=false;p.el.style.setProperty('--k',lay.ts);setXY(p,...slot(p.slot))}else{p.el.style.setProperty('--k',1)}}
+function drop(ev){
+  if(!drag||ev.pointerId!==drag.id)return;const d=drag,p=d.p;drag=null;p.el.classList.remove('drag');
+  if(!d.moved){ // a tap: choose this piece (tap again to put it down)
+    found(p);choose(sel===p?null:p);return}
+  const [hx,hy]=home(p);
+  // every time a piece is dropped onto the paper counts as one try
+  const cx=p.x+lay.ps/2,cy=p.y+lay.ps/2;
+  if(cx>lay.bx&&cx<lay.bx+lay.B&&cy>lay.by&&cy<lay.by+lay.B){tries++;showTries()}
+  if(Math.hypot(p.x-hx,p.y-hy)<lay.cell*.38)lockPiece(p);
+  else if(p.slot>=0&&p.y+lay.ps/2>lay.trayY-10)backHome(p);
+  else p.loose=true;
+}
+ST.addEventListener('pointerup',drop);ST.addEventListener('pointercancel',drop);
+// tap a spot on the paper to send the chosen piece there
+ST.addEventListener('click',ev=>{
+  if(!sel)return;const t=ev.target;if(t.classList?.contains('pc')&&!t.classList.contains('lock'))return;
+  const rect=ST.getBoundingClientRect(),x=ev.clientX-rect.left-lay.bx,y=ev.clientY-rect.top-lay.by;
+  if(x<0||y<0||x>lay.B||y>lay.B)return;
+  const c=Math.floor(x/lay.cell),r=Math.floor(y/lay.cell),p=sel;
+  if(pieces.some(q=>q.lock&&q.r==r&&q.c==c))return;
+  tries++;showTries();choose(null);
+  if(r==p.r&&c==p.c){p.el.style.setProperty('--k',1);lockPiece(p)}
+  else{sfx('bump');pop(lay.bx+c*lay.cell,lay.by+r*lay.cell+lay.cell/3,'Not there!');p.el.animate?.([{translate:'0 0'},{translate:'-8px 0'},{translate:'8px 0'},{translate:'0 0'}],{duration:300})}
+});
+function rowDone(){
+  batch++;status();
+  if(batch*BATCH>=order.length){if(pieces.every(q=>q.lock))setTimeout(win,500);else setTimeout(revealHidden,600);return}
+  sfx('row');pop(lay.bx+lay.B/2-60,lay.by+lay.B/2-20,['Great job!','Super!','Wow!','Yay!','Keep going!'][batch%5]);
+  setTimeout(dispense,700);
+}
+function sparkle(cx,cy){for(let i=0;i<10;i++){const s=document.createElement('div');s.className='spark';const a=i/10*6.28;s.style.cssText=`left:${cx-5}px;top:${cy-5}px;background:${['#ffe14d','#ff5f9e','#3fa9ff','#4cd964'][i%4]};--dx:${Math.cos(a)*45}px;--dy:${Math.sin(a)*45}px`;ST.appendChild(s);setTimeout(()=>s.remove(),700)}}
+function pop(x,y,t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';ST.appendChild(d);setTimeout(()=>d.remove(),1100)}
+function win(){
+  song();
+  track(`round-${picI+1}-finished`,`Round ${picI+1} finished`);
+  const last=picI==PICS.length-1;
+  best=Math.max(best,Math.min(6,picI+1));saveR(last?0:picI+1);picker();
+  $('wt').textContent=last?'All 7 rounds done!':'You did it!';
+  $('wp').textContent=last?`You built all seven places around the world. Amazing!`:`You finished ${PICS[picI].name} with ${n*n} pieces. Next stop: ${PICS[picI+1].name}!`;
+  const pcs=n*n,st=tries<=Math.ceil(pcs*1.25)?3:tries<=pcs*2?2:1,old=getBest(picI);
+  if(!old||tries<old){try{localStorage.setItem(bestKey(picI),String(tries))}catch(e){}}
+  $('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('wp').textContent+=` You used ${tries} tries for ${pcs} pieces`+(tries==pcs?' — perfect, no mistakes!':'.')+(old&&tries<old?` New best (was ${old})!`:old?` Your best is ${Math.min(old,tries)}.`:'');
+  $('nextpic').textContent=last?'Play again from round 1':'Next round';
+  $('win').classList.add('on');
+  for(let i=0;i<18;i++){const h=document.createElement('div');h.className='heart';h.textContent='♥';h.style.left=Math.random()*100+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.color=['#ff5f9e','#3fa9ff','#7a5cff','#fff'][i%4];document.body.appendChild(h);setTimeout(()=>h.remove(),3400)}
+}
+// ---------- pickers & buttons ----------
+function picker(){
+  $('pick').innerHTML=PICS.map((p,i)=>i<=best?`<button data-p="${i}" aria-pressed="${i==picI}" title="${p.name}"><img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.svg)}">${i+1}</button>`:`<button disabled aria-label="Round ${i+1} locked" style="opacity:.5">${i+1} 🔒</button>`).join('');
+}
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;unlock();
+  if(b.dataset.p)picI=+b.dataset.p;picker();start()});
+$('pipe').innerHTML=PIPE;
+$('peek').addEventListener('click',()=>{unlock();$('ghost').classList.add('on');setTimeout(()=>$('ghost').classList.remove('on'),1600);hid.filter(p=>p.hide&&p.out).forEach(p=>p.el.animate?.([{translate:'0 0'},{translate:'-6px 0'},{translate:'6px 0'},{translate:'0 0'}],{duration:300,iterations:4}))});
+$('again').addEventListener('click',()=>{unlock();start()});
+$('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');if(sound){unlock();sfx('row')}});
+$('nextpic').addEventListener('click',()=>{picI=(picI+1)%PICS.length;picker();start()});
+document.addEventListener('pointerdown',unlock);
+const ro=new ResizeObserver(()=>{if(pieces.length)layout()});ro.observe(ST);
+picker();start();
+}
+</script>
+</body>
+</html>
