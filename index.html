@@ -144,7 +144,7 @@ const KID=['#ffd76a','#ff9ec7','#9fd3ff'];
 let lostOrig=[],lost=new Map(),fols=[],hist=[],foxWas=[];
 const onBridge=()=>bridge&&bridge.some(c=>c[0]==pos[0]&&c[1]==pos[1]);
 // Visitor counter: put your GoatCounter site code between the quotes, e.g. 'adya-games'. Leave empty to turn it off.
-const GOATCOUNTER='';
+const GOATCOUNTER='aadya-games';
 if(GOATCOUNTER){const t=document.createElement('script');t.async=true;t.src='https://gc.zgo.at/count.js';t.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.appendChild(t)}
 const track=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
 const save=v=>{try{localStorage.setItem('bunny-level',String(v))}catch(e){}};
