@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffd166,#3a2c0c);--ink:light-dark(#3b2a10,#fff4d6);--card:light-dark(#ffffffcc,#00000055);--pink:#ff5f9e;--pipe:#3aa0ff}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffd166;--ink:#3b2a10;--card:#ffffffcc;--tray:#fff3cf;--pink:#ff5f9e;--pipe:#3aa0ff}
+
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:46px;padding:4px 16px;font-weight:700;background:#fff;color:#3b2a10;box-shadow:0 4px 0 #c99a2e}
@@ -40,8 +40,8 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 <div class="pick" id="pick"></div>
 
 <style>
-#stage{position:relative;max-width:780px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
-#paper{position:absolute;z-index:1;background:#fffdf7;border-radius:6px;box-shadow:0 6px 0 #d9a93a,0 10px 24px #0002}
+#stage{position:relative;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;max-width:780px;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#paper{position:absolute;z-index:1;cursor:pointer;background:#fffdf7;border-radius:6px;box-shadow:0 6px 0 #d9a93a,0 10px 24px #0002}
 #paper .row{position:absolute;left:0;right:0;background:#ffd16633;border-top:2px dashed #e6b54a;border-bottom:2px dashed #e6b54a;transition:top .4s}
 #ghost{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:6px}
 #ghost.on{opacity:.35}
@@ -54,8 +54,8 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 #ref span{display:block;line-height:1.15;padding:3px 0 2px;font-size:12px}
 #pipe{position:absolute}
 #pipe svg{width:100%;height:100%;overflow:visible}
-#tray{position:absolute;border-radius:18px;background:light-dark(#fff3cf,#4a3a14);z-index:4}
-.pc{position:absolute;cursor:grab;filter:drop-shadow(0 3px 2px #0005);transform-origin:0 0;transform:scale(var(--k,1));transition:left .5s cubic-bezier(.3,1.4,.6,1),top .5s cubic-bezier(.3,1.4,.6,1),transform .3s}
+#tray{position:absolute;border-radius:18px;background:var(--tray);z-index:4}
+.pc{position:absolute;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 3px 2px #0005);transform-origin:0 0;transform:scale(var(--k,1));transition:left .5s cubic-bezier(.3,1.4,.6,1),top .5s cubic-bezier(.3,1.4,.6,1),transform .3s}
 .pc.drag{transition:transform .15s;cursor:grabbing;--k:1.04!important;filter:drop-shadow(0 8px 6px #0006);z-index:9999}
 .pc.lock{cursor:default;filter:none;transition:left .15s,top .15s;--k:1!important}
 .pc.new{--k:.08!important}
@@ -174,7 +174,13 @@ function piecePath(ctx,s,m,e){ // e: top,right,bottom,left (+1 tab out, -1 hole,
 }
 // ---------- layout ----------
 function layout(){
-  const W=ST.clientWidth,B=Math.round(Math.min(W-24,Math.max(240,innerHeight*.5),500));
+  // size the paper so the picture card, the paper and the pipe all fit on one screen
+  const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+  // try to keep the header in view; if that makes the paper too small (phones, short laptop screens), fit the game alone and scroll to it
+  const W=ST.clientWidth,top0=Math.max(0,ST.getBoundingClientRect().top+scrollY);
+  const fit=t=>Math.round(Math.min(W-24,500,Math.max(190,vh-t-Math.min(170,W*.36)-Math.min(150,vh*.2)-30)));
+  const Bh=fit(top0),Bn=fit(0),scrollFit=Bh<Math.min(320,Bn);
+  const B=scrollFit?Bn:Bh;
   const cell=B/n,m=cell*.25,ps=cell+2*m;
   const refW=Math.round(Math.min(110,Math.max(66,B*.2)));
   const bx=Math.round((W-B)/2);
@@ -185,7 +191,7 @@ function layout(){
   const ts=Math.min(1,(avail-BATCH*6)/(BATCH*ps),130/ps);
   const pw=ps*ts,per=Math.max(1,Math.floor(avail/(pw+6))),rows=Math.ceil(BATCH/per);
   const trayH=rows*(pw+6)+10;
-  lay={W,B,cell,m,ps,ts,pw,bx,by,refW,pipeW,trayX,trayY,per,trayH,scale:B/600};
+  lay={scrollFit,W,B,cell,m,ps,ts,pw,bx,by,refW,pipeW,trayX,trayY,per,trayH,scale:B/600};
   Object.assign(PAPER.style,{left:bx+'px',top:by+'px',width:B+'px',height:B+'px',backgroundImage:'linear-gradient(to right,#e3cf9a 1.5px,transparent 1.5px),linear-gradient(to bottom,#e3cf9a 1.5px,transparent 1.5px)',backgroundSize:`${cell}px ${cell}px`,backgroundPosition:'-0.75px -0.75px'});
   Object.assign(rf.style,{left:(bx+B-refW)+'px',top:'4px',zIndex:6});
   Object.assign($('hud').style,{left:bx+'px',top:'6px'});
@@ -225,6 +231,7 @@ async function start(){
   order=[...pieces].sort(()=>Math.random()-.5);
   hid=order.splice(0,HIDE[picI]);hid.forEach((p,i)=>{p.hide=true;p.spot=i});
   layout();status();busy=false;
+  if(lay.scrollFit)setTimeout(()=>{try{ST.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}},400);
   dispense();
 }
 function status(){const d=pieces.filter(p=>p.lock).length,h=hid.filter(p=>p.hide&&p.out).length;$('status').textContent=`Round ${picI+1} of 7 · ${d} of ${n*n} pieces`+(h?` · ${h} hiding!`:'')}
@@ -254,13 +261,13 @@ let sel=null; // piece chosen by tapping
 function choose(p){if(sel)sel.el.classList.remove('sel');sel=p;if(p){p.el.classList.add('sel');p.el.style.zIndex=++zTop;sfx('pick')}}
 function grab(ev,p){
   if(p.lock||busy)return;unlock();ev.preventDefault();
-  p.el.setPointerCapture(ev.pointerId);p.el.style.zIndex=++zTop;
+  try{p.el.setPointerCapture(ev.pointerId)}catch(e){}p.el.style.zIndex=++zTop;
   const rect=ST.getBoundingClientRect();
   drag={p,id:ev.pointerId,sx:ev.clientX,sy:ev.clientY,ox:p.x,oy:p.y,moved:false,dx:lay.ps/2,dy:lay.ps/2,rect};
 }
 ST.addEventListener('pointermove',ev=>{
   if(!drag||ev.pointerId!==drag.id)return;const rect=ST.getBoundingClientRect(),p=drag.p;
-  if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<10)return;
+  if(!drag.moved){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<14)return;
     drag.moved=true;choose(null);p.el.classList.add('drag');p.el.style.setProperty('--k',1);sfx('pick');found(p)}
   const x=Math.max(-lay.ps/2,Math.min(lay.W-lay.ps/2,ev.clientX-rect.left-drag.dx)),y=Math.max(-lay.ps/2,Math.min(ST.clientHeight-lay.ps/2,ev.clientY-rect.top-drag.dy));
   setXY(p,x,y);
@@ -285,9 +292,11 @@ function drop(ev){
   else if(p.slot>=0&&p.y+lay.ps/2>lay.trayY-10)backHome(p);
   else p.loose=true;
 }
-ST.addEventListener('pointerup',drop);ST.addEventListener('pointercancel',drop);
+// pointerup works the same on iPhone, Android and computers (iPhones skip click events on plain boxes)
+ST.addEventListener('pointerup',ev=>{if(drag){drop(ev);return}placeAt(ev)});
+ST.addEventListener('pointercancel',ev=>{if(drag&&!drag.moved){const p=drag.p;drag=null;found(p);choose(sel===p?null:p)}else drop(ev)});
 // tap a spot on the paper to send the chosen piece there
-ST.addEventListener('click',ev=>{
+function placeAt(ev){
   if(!sel)return;const t=ev.target;if(t.classList?.contains('pc')&&!t.classList.contains('lock'))return;
   const rect=ST.getBoundingClientRect(),x=ev.clientX-rect.left-lay.bx,y=ev.clientY-rect.top-lay.by;
   if(x<0||y<0||x>lay.B||y>lay.B)return;
@@ -296,7 +305,8 @@ ST.addEventListener('click',ev=>{
   tries++;showTries();choose(null);
   if(r==p.r&&c==p.c){p.el.style.setProperty('--k',1);lockPiece(p)}
   else{sfx('bump');pop(lay.bx+c*lay.cell,lay.by+r*lay.cell+lay.cell/3,'Not there!');p.el.animate?.([{translate:'0 0'},{translate:'-8px 0'},{translate:'8px 0'},{translate:'0 0'}],{duration:300})}
-});
+
+}
 function rowDone(){
   batch++;status();
   if(batch*BATCH>=order.length){if(pieces.every(q=>q.lock))setTimeout(win,500);else setTimeout(revealHidden,600);return}
