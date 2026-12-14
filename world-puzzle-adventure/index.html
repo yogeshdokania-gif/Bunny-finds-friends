@@ -51,6 +51,14 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 #hud span{background:#fff;color:#3b2a10;border-radius:14px;padding:2px 14px;font-weight:800;box-shadow:0 4px 0 #d9a93a;font-variant-numeric:tabular-nums}
 #timer{font-size:clamp(24px,6vw,34px);color:#e0306f!important}
 #tries{font-size:clamp(16px,4vw,20px)}
+#ref{cursor:pointer}
+#ref em{position:absolute;right:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 4px #0003}
+#big{position:fixed;inset:0;z-index:3000;background:#2e2140e6;display:none;place-items:center;padding:16px;cursor:pointer}
+#big.on{display:grid}
+#big figure{margin:0;text-align:center;color:#fff}
+#big img{width:min(92vw,78vh,640px);aspect-ratio:1;border-radius:20px;border:6px solid #fff;box-shadow:0 10px 30px #0008;display:block;margin:0 auto}
+#big figcaption{font-size:24px;font-weight:800;margin:12px 0}
+#big button{background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74;font-size:20px}
 #ref span{display:block;line-height:1.15;padding:3px 0 2px;font-size:12px}
 #pipe{position:absolute}
 #pipe svg{width:100%;height:100%;overflow:visible}
@@ -69,7 +77,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
 <div id="stage">
   <div id="paper"><img id="ghost" alt=""></div>
   <div id="hud"><span id="timer">⏱ 0:00</span><span id="tries">Tries: 0</span></div>
-  <div id="ref"><img id="refimg" alt="The finished picture"><span id="refname">Make this!</span></div>
+  <div id="ref"><img id="refimg" alt="The finished picture, tap to see it big"><span id="refname">Make this!</span><em aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10" cy="10" r="6.5" fill="#fff" stroke="#e0306f" stroke-width="3"/><path d="M15 15l6 6" stroke="#e0306f" stroke-width="3.5" stroke-linecap="round"/></svg></em></div>
   <div id="pipe"></div>
   <div id="tray"></div>
 </div>
@@ -90,6 +98,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
   <button id="again">Start again</button>
   <button id="snd" aria-pressed="false">Sound: on</button>
 </div>
+<div id="big" role="dialog" aria-modal="true" aria-label="The finished picture"><figure><img id="bigimg" alt=""><figcaption id="bigname"></figcaption><button id="bigback">Back to the puzzle</button></figure></div>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
   <div class="box">
     <img id="winimg" alt="">
@@ -174,34 +183,33 @@ function piecePath(ctx,s,m,e){ // e: top,right,bottom,left (+1 tab out, -1 hole,
 }
 // ---------- layout ----------
 function layout(){
-  // size the paper so the picture card, the paper and the pipe all fit on one screen
+  // size everything so the picture card, the paper and the pipe all fit on one screen, as big as possible
   const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
-  // try to keep the header in view; if that makes the paper too small (phones, short laptop screens), fit the game alone and scroll to it
-  const W=ST.clientWidth,top0=Math.max(0,ST.getBoundingClientRect().top+scrollY);
-  const fit=t=>Math.round(Math.min(W-24,500,Math.max(190,vh-t-Math.min(170,W*.36)-Math.min(150,vh*.2)-30)));
-  const Bh=fit(top0),Bn=fit(0),scrollFit=Bh<Math.min(320,Bn);
+  const W=ST.clientWidth,side=W<700?10:24;
+  const refW=Math.round(Math.min(104,Math.max(60,W*.19)));
+  const rf=$('ref');rf.style.width=refW+'px';
+  const by=4+rf.offsetHeight+8;
+  // tray: four pieces in one row, overlapping their empty tab corners so each can be bigger
+  const pipeW=Math.round(Math.min(70,Math.max(44,W*.13))),trayX=6+pipeW+4,avail=W-trayX-8;
+  const OV=.8,pw0=Math.min(124,(avail-12)/((BATCH-1)*OV+1)),trayH=pw0+12;
+  const top0=Math.max(0,ST.getBoundingClientRect().top+scrollY);
+  const fit=t=>Math.round(Math.min(W-side,600,Math.max(200,vh-t-by-18-trayH-10)));
+  const Bh=fit(top0),Bn=fit(0),scrollFit=Bh<Math.min(340,Bn);
   const B=scrollFit?Bn:Bh;
   const cell=B/n,m=cell*.25,ps=cell+2*m;
-  const refW=Math.round(Math.min(110,Math.max(66,B*.2)));
-  const bx=Math.round((W-B)/2);
-  const rf=$('ref');rf.style.width=refW+'px';
-  const by=4+rf.offsetHeight+10;
-  const pipeW=Math.min(84,ps*.9),trayX=8+pipeW+6,trayY=by+B+26;
-  const avail=W-trayX-14;
-  const ts=Math.min(1,(avail-BATCH*6)/(BATCH*ps),130/ps);
-  const pw=ps*ts,per=Math.max(1,Math.floor(avail/(pw+6))),rows=Math.ceil(BATCH/per);
-  const trayH=rows*(pw+6)+10;
-  lay={scrollFit,W,B,cell,m,ps,ts,pw,bx,by,refW,pipeW,trayX,trayY,per,trayH,scale:B/600};
+  const ts=Math.min(1,pw0/ps),pw=ps*ts,sp=pw*OV;
+  const bx=Math.round((W-B)/2),trayY=by+B+18;
+  lay={scrollFit,W,B,cell,m,ps,ts,pw,sp,bx,by,refW,pipeW,trayX,trayY,per:BATCH,trayH,scale:B/600};
   Object.assign(PAPER.style,{left:bx+'px',top:by+'px',width:B+'px',height:B+'px',backgroundImage:'linear-gradient(to right,#e3cf9a 1.5px,transparent 1.5px),linear-gradient(to bottom,#e3cf9a 1.5px,transparent 1.5px)',backgroundSize:`${cell}px ${cell}px`,backgroundPosition:'-0.75px -0.75px'});
   Object.assign(rf.style,{left:(bx+B-refW)+'px',top:'4px',zIndex:6});
   Object.assign($('hud').style,{left:bx+'px',top:'6px'});
-  Object.assign($('tray').style,{left:trayX+'px',top:trayY+'px',width:(W-trayX-8)+'px',height:trayH+'px'});
-  Object.assign($('pipe').style,{left:'8px',top:(trayY+trayH/2-pipeW*.6)+'px',width:pipeW+'px',height:pipeW*1.2+'px',zIndex:6});
+  Object.assign($('tray').style,{left:trayX+'px',top:trayY+'px',width:(W-trayX-6)+'px',height:trayH+'px'});
+  Object.assign($('pipe').style,{left:'6px',top:(trayY+trayH/2-pipeW*.6)+'px',width:pipeW+'px',height:pipeW*1.2+'px',zIndex:6});
   ST.style.height=(trayY+trayH+12)+'px';
   for(const p of pieces){p.el.style.width=p.el.style.height=ps+'px';if(p.lock)setXY(p,...home(p));else if(p.hide&&p.out)hideAt(p);else if(p.out&&!p.loose){p.el.style.setProperty('--k',ts);setXY(p,...slot(p.slot))}}
 }
 const home=p=>[lay.bx+p.c*lay.cell-lay.m,lay.by+p.r*lay.cell-lay.m];
-const slot=i=>[lay.trayX+6+(i%lay.per)*(lay.pw+6),lay.trayY+5+Math.floor(i/lay.per)*(lay.pw+6)];
+const slot=i=>[lay.trayX+6+(i%lay.per)*lay.sp,lay.trayY+6];
 const mouth=()=>[8+lay.pipeW*.6,lay.trayY+lay.trayH/2-lay.pw/2];
 function setXY(p,x,y){p.x=x;p.y=y;p.el.style.left=x+'px';p.el.style.top=y+'px'}
 const PIPE=`<svg viewBox="0 0 100 120"><rect x="6" y="10" width="78" height="100" rx="10" fill="#2f86e0"/><rect x="6" y="10" width="78" height="100" rx="10" fill="url(#pg)"/><defs><linearGradient id="pg" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ff"/><stop offset=".35" stop-color="#3aa0ff"/><stop offset="1" stop-color="#1a5fb0"/></linearGradient></defs><ellipse cx="84" cy="60" rx="14" ry="50" fill="#1a4f94"/><ellipse cx="84" cy="60" rx="9" ry="42" fill="#0c2d58"/><path d="M20 22h50" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg>`;
@@ -213,7 +221,7 @@ async function start(){
   $('win').classList.remove('on');
   img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PICS[picI].svg);
   try{await img.decode()}catch(e){}
-  $('refimg').src=img.src;$('refname').textContent=PICS[picI].name;$('ghost').src=img.src;$('winimg').src=img.src;
+  $('refimg').src=img.src;$('bigimg').src=img.src;$('refname').textContent=PICS[picI].name;$('ghost').src=img.src;$('winimg').src=img.src;
   H=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.5?1:-1));
   V=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.5?1:-1));
   const s=600/n,m=s*.25,dpr=Math.min(2,devicePixelRatio||1);
@@ -351,6 +359,11 @@ $('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
   if(b.dataset.p)picI=+b.dataset.p;picker();start()});
 $('pipe').innerHTML=PIPE;
 $('peek').addEventListener('click',()=>{unlock();$('ghost').classList.add('on');setTimeout(()=>$('ghost').classList.remove('on'),1600);hid.filter(p=>p.hide&&p.out).forEach(p=>p.el.animate?.([{translate:'0 0'},{translate:'-6px 0'},{translate:'6px 0'},{translate:'0 0'}],{duration:300,iterations:4}))});
+// tap the small picture to see it big, tap anywhere to go back
+let bigAt=0;
+const openBig=e=>{e.stopPropagation();unlock();$('bigname').textContent=PICS[picI].name;$('big').classList.add('on');bigAt=performance.now()};
+$('ref').addEventListener('click',openBig);
+$('big').addEventListener('click',()=>{if(performance.now()-bigAt>350)$('big').classList.remove('on')});
 $('again').addEventListener('click',()=>{unlock();start()});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');if(sound){unlock();sfx('row')}});
 $('say').addEventListener('click',()=>{unlock();const was=sound;sound=true;speakFact();sound=was});
