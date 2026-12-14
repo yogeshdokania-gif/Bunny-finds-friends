@@ -246,7 +246,9 @@ function status(){const d=pieces.filter(p=>p.lock).length,h=hid.filter(p=>p.hide
 // hiding places: tucked behind the paper, the picture card and the pipe, just peeking out
 // hiding places: tucked behind the picture card, the pipe and the tray, always on screen and at least half showing
 function spotXY(i){const w=lay.ps*.5,rx=parseFloat($('ref').style.left),pt=parseFloat($('pipe').style.top),tw=lay.W-lay.trayX-8;
-  const S=[[rx-w*.6,10,5],[lay.trayX+tw*.62,lay.trayY-w*.62,3],[8+lay.pipeW*.05,pt-w*.62,5],[lay.trayX+tw*.25,lay.trayY-w*.62,3],[lay.bx+lay.B*.05,lay.trayY-w*.62,3]][i%5];
+  const hr=$('hud').getBoundingClientRect(),sr=ST.getBoundingClientRect();
+  // never next to the picture card: phones would snap the tap onto the card
+  const S=[[hr.right-sr.left-w*.4,8,5],[lay.trayX+tw*.62,lay.trayY-w*.62,3],[8+lay.pipeW*.05,pt-w*.62,5],[lay.trayX+tw*.25,lay.trayY-w*.62,3],[lay.bx+lay.B*.05,lay.trayY-w*.62,3]][i%5];
   S[0]=Math.max(4,Math.min(lay.W-w-4,S[0]));S[1]=Math.max(2,S[1]);return S}
 function hideAt(p){const [x,y,z]=spotXY(p.spot);p.el.style.setProperty('--k',.5);p.el.style.zIndex=z;setXY(p,x,y)}
 function revealHidden(){
@@ -362,7 +364,10 @@ $('peek').addEventListener('click',()=>{unlock();$('ghost').classList.add('on');
 // tap the small picture to see it big, tap anywhere to go back
 let bigAt=0;
 const openBig=e=>{e.stopPropagation();unlock();$('bigname').textContent=PICS[picI].name;$('big').classList.add('on');bigAt=performance.now()};
-$('ref').addEventListener('click',openBig);
+let refDown=-1e9;
+$('ref').addEventListener('pointerdown',()=>{refDown=performance.now()});
+// only open when the tap started on the card itself (not on a hiding piece tucked against it)
+$('ref').addEventListener('click',e=>{if(performance.now()-refDown<900)openBig(e)});
 $('big').addEventListener('click',()=>{if(performance.now()-bigAt>350)$('big').classList.remove('on')});
 $('again').addEventListener('click',()=>{unlock();start()});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');if(sound){unlock();sfx('row')}});
