@@ -18,6 +18,6 @@ Play: https://yogeshdokania-gif.github.io/Bunny-finds-friends/world-puzzle-adven
 
 ## Princess Tic Tac Toe
 
-Tic tac toe designed by Aadya: Princess Rosy against the computer princess through five levels, or two players on one screen. Winners get a treat.
+Tic tac toe designed by Aadya: Princess Rumi against the computer princess through five levels, or two players on one screen. Winners get a treat.
 
 Play: https://yogeshdokania-gif.github.io/Bunny-finds-friends/princess-tic-tac-toe/

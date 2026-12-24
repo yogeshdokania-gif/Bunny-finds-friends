@@ -64,12 +64,12 @@ h1{font-size:clamp(28px,7.5vw,44px);line-height:1.05;margin:0;font-weight:800}
 #msg{text-align:center;font-weight:800;font-size:22px;min-height:34px;margin:6px 0 2px}
 </style>
 <div class="score">
-  <div class="who" id="pB"><span class="ic" id="icB"></span><div><b id="nB">Princess Rosy</b><span class="tr"><i id="tB"></i><span id="sB">0</span></span></div></div>
+  <div class="who" id="pB"><span class="ic" id="icB"></span><div><b id="nB">Princess Rumi</b><span class="tr"><i id="tB"></i><span id="sB">0</span></span></div></div>
   <div class="ties">Ties<span id="sT">0</span></div>
   <div class="who" id="pF" style="justify-content:flex-end;text-align:end"><div><b id="nF">Computer princess</b><span class="tr" style="justify-content:flex-end"><i id="tF"></i><span id="sF">0</span></span></div><span class="ic" id="icF"></span></div>
 </div>
 <div id="prog" class="prog"></div>
-<div id="msg" role="status">Princess Rosy goes first!</div>
+<div id="msg" role="status">Princess Rumi goes first!</div>
 
 <style>
 .wrap{position:relative;width:min(92vw,58vh,440px);margin:4px auto 0}
@@ -139,7 +139,7 @@ function sfx(k){if(!sound||!AC)return;try{const t=AC.currentTime+.01;
 }catch(e){}}
 
 function render(board=true){
-  if(board)$('board').innerHTML=b.map((v,i)=>`<button class="cell" data-i="${i}" aria-label="Square ${i+1}, ${v=='B'?'Princess Rosy':v=='F'?'Princess Violet':'empty'}" ${v||over?'disabled':''}>${v=='B'?BUNNY:v=='F'?FOX:''}</button>`).join('');
+  if(board)$('board').innerHTML=b.map((v,i)=>`<button class="cell" data-i="${i}" aria-label="Square ${i+1}, ${v=='B'?'Princess Rumi':v=='F'?'Princess Violet':'empty'}" ${v||over?'disabled':''}>${v=='B'?BUNNY:v=='F'?FOX:''}</button>`).join('');
   $('sB').textContent=score.B;$('sF').textContent=score.F;$('sT').textContent=score.T;
   $('nF').textContent=vsCPU?'Computer princess':'Princess Violet';
   $('pB').classList.toggle('turn',!over&&turn=='B');$('pF').classList.toggle('turn',!over&&turn=='F');
@@ -156,7 +156,7 @@ function play(i){
   const r=winner(b);
   if(r){finish(r);return}
   turn=turn=='B'?'F':'B';
-  $('msg').textContent=turn=='B'?"Princess Rosy's turn":vsCPU?'The computer princess is thinking…':"Princess Violet's turn";
+  $('msg').textContent=turn=='B'?"Princess Rumi's turn":vsCPU?'The computer princess is thinking…':"Princess Violet's turn";
   render();
   if(vsCPU&&turn=='F'){thinking=true;setTimeout(()=>{thinking=false;play(cpuMove())},550)}
 }
@@ -184,7 +184,7 @@ function finish(r){
   if(r.w=='T'){score.T++;$('msg').textContent="It's a tie! Nobody wins.";sfx('tie')}
   else{
     score[r.w]++;
-    const name=r.w=='B'?'Princess Rosy':vsCPU?'The computer princess':'Princess Violet';
+    const name=r.w=='B'?'Princess Rumi':vsCPU?'The computer princess':'Princess Violet';
     $('msg').textContent=`${name} wins ${r.w=='B'?'a cupcake':'an ice cream'}!`;
     treatFly(r.w);
     sfx(vsCPU&&r.w=='F'?'lose':'win');
@@ -212,7 +212,7 @@ function newGame(){
   gameId++;
   b=Array(9).fill(null);over=false;thinking=false;$('line').classList.remove('on');
   first=first=='B'?'F':'B';turn=first; // take turns going first
-  $('msg').textContent=turn=='B'?'Princess Rosy goes first!':vsCPU?'The computer princess goes first…':'Princess Violet goes first!';
+  $('msg').textContent=turn=='B'?'Princess Rumi goes first!':vsCPU?'The computer princess goes first…':'Princess Violet goes first!';
   render();
   if(vsCPU&&turn=='F'){thinking=true;setTimeout(()=>{thinking=false;play(cpuMove())},650)}
 }
