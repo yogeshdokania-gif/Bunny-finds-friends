@@ -98,7 +98,7 @@ h1{font-size:clamp(28px,7.5vw,44px);line-height:1.05;margin:0;font-weight:800}
 </div>
 <div id="lvbox" role="dialog" aria-modal="true"><div class="box"><h2 id="lvt"></h2><p id="lvp"></p><button class="big" id="lvgo" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74;font-size:20px;padding:4px 26px"></button></div></div>
 <div class="tools">
-  <button class="big" id="again">Play again</button>
+  <button class="big" id="again">Next game</button>
   <button id="reset">Reset scores</button>
   <button id="snd">Sound: on</button>
 </div>
@@ -120,7 +120,7 @@ function treatFly(w){const d=document.createElement('div');d.className='fly';d.i
   d.style.left=(bd.left+bd.width/2-50)+'px';d.style.top=(bd.top+bd.height/2-50)+'px';document.body.appendChild(d);
   setTimeout(()=>{d.style.transform=`translate(${tg.left+tg.width/2-(bd.left+bd.width/2)}px,${tg.top+tg.height/2-(bd.top+bd.height/2)}px) scale(.3)`;d.style.opacity='.4'},900);setTimeout(()=>d.remove(),1800)}
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let b=Array(9).fill(null),turn='B',vsCPU=true,level=1,lv=1,best=1,games=[],over=false,first='B',score={B:0,F:0,T:0},thinking=false;
+let gameId=0,b=Array(9).fill(null),turn='B',vsCPU=true,level=1,lv=1,best=1,games=[],over=false,first='B',score={B:0,F:0,T:0},thinking=false;
 const LEVELS=5,PER=4,NEED=4; // 4 games a level; win = 2 points, tie = 1; 4 points to go up
 try{const s=JSON.parse(localStorage.getItem('ttt')||'null');if(s){score=s.score||score;vsCPU=s.vsCPU??true;lv=Math.min(LEVELS,s.lv||1);best=Math.max(lv,s.best||1)}}catch(e){}
 const save=()=>{try{localStorage.setItem('ttt',JSON.stringify({score,vsCPU,lv,best}))}catch(e){}};
@@ -195,6 +195,8 @@ function finish(r){
     if(!(vsCPU&&r.w=='F'))for(let k=0;k<16;k++){const h=document.createElement('div');h.className='heart';h.textContent='♥';h.style.left=Math.random()*100+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.color=['#ff5f9e','#ffc21a','#3fa9ff','#fff'][k%4];document.body.appendChild(h);setTimeout(()=>h.remove(),3400)}
   }
   if(vsCPU){games.push(r.w=='T'?'t':r.w=='B'?'w':'l');if(games.length>=PER)setTimeout(levelEnd,1600)}
+  // the next game in the level starts by itself
+  if(!vsCPU||games.length<PER){const g=++gameId;setTimeout(()=>{const m=$('msg');if(g==gameId&&over)m.textContent+=vsCPU?` Next: game ${games.length+1} of ${PER}…`:' Next game…'},900);setTimeout(()=>{if(g==gameId&&over)newGame()},2800)}
   save();render(r.w=='T');
 }
 function levelEnd(){
@@ -207,6 +209,7 @@ function levelEnd(){
   $('lvbox').classList.add('on');if(ok)sfx('win');
 }
 function newGame(){
+  gameId++;
   b=Array(9).fill(null);over=false;thinking=false;$('line').classList.remove('on');
   first=first=='B'?'F':'B';turn=first; // take turns going first
   $('msg').textContent=turn=='B'?'Princess Rosy goes first!':vsCPU?'The computer princess goes first…':'Princess Violet goes first!';
