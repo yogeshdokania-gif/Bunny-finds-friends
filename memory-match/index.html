@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Match</title>
+<meta name="claude:search" content="A children's memory card game: flip two cards at a time to find matching pairs of cute pictures like bunnies, princesses, cupcakes and rainbows. Five levels from 12 up to 30 cards, a tries counter, a timer and stars. Also called concentration or pairs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#bfe6ff;--ink:#1f2f4a;--card:#ffffffd9;--pink:#ff5f9e;--back:#5b6cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px;padding:4px 16px;font-weight:700;background:#fff;color:var(--ink);box-shadow:0 4px 0 #7fb2d9}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #7fb2d9}
+button[aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:640px;margin:0 auto;padding:12px 14px 4px;text-align:center}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0;font-weight:800}
+.levels{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
+.levels button{min-height:40px;padding:2px 12px;font-size:15px}
+.hud{max-width:640px;margin:6px auto;padding:0 14px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--card);border-radius:999px;padding:2px 14px;font-weight:800;font-variant-numeric:tabular-nums}
+.hud #time{color:#e0306f}
+#msg{text-align:center;font-weight:800;font-size:20px;min-height:30px;margin:2px 0}
+</style>
+<header>
+  <h1>Memory Match</h1>
+  <div class="levels" id="levels"></div>
+</header>
+<div class="hud"><span id="lvl">Level 1</span><span id="pairs">Pairs 0/4</span><span id="tries">Tries 0</span><span id="time">⏱ 0:00</span></div>
+<div id="msg" role="status">Tap two cards to find a match!</div>
+
+<style>
+#grid{display:grid;gap:8px;margin:6px auto 0;padding:0 12px;width:min(100%,var(--w))}
+.card{aspect-ratio:3/4;perspective:700px;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;box-shadow:none;min-height:0;border-radius:14px}
+.card:active{transform:none;box-shadow:none}
+.in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.card.up .in,.card.done .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.back{background:var(--back);box-shadow:0 4px 0 #3c49c4;background-image:radial-gradient(circle at 30% 30%,#ffffff40 0 12%,transparent 13%),radial-gradient(circle at 70% 70%,#ffffff30 0 10%,transparent 11%)}
+.back svg{width:46%;height:46%}
+.front{background:#fff;transform:rotateY(180deg);box-shadow:0 4px 0 #c9d8e8}
+.front svg{width:82%;height:82%}
+.card.done .front{background:#fff6c9;box-shadow:0 4px 0 #f0c84a}
+.card.done .front svg{animation:yay .5s ease}
+@keyframes yay{50%{transform:scale(1.15) rotate(6deg)}}
+.card.no .in{animation:shake .4s}
+/* a found pair does a little dance, then vanishes; its space stays so the other cards don't move */
+.card{transition:opacity .45s,transform .45s}
+.card.gone{opacity:0;transform:scale(.4) rotate(12deg);pointer-events:none}
+@keyframes shake{25%{translate:-5px 0}75%{translate:5px 0}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px auto 26px;padding:0 14px}
+#win{position:fixed;inset:0;background:#0006;display:none;place-items:center;z-index:40;padding:16px}
+#win.on{display:grid}
+#win .box{background:#fff;border-radius:28px;padding:22px;text-align:center;max-width:360px;width:100%;box-shadow:0 10px 0 #ff5f9e}
+#win h2{font-size:36px;line-height:1.05;margin:4px 0 6px}
+.stars{font-size:40px;color:#ffc21a;letter-spacing:4px}
+.heart{position:fixed;top:-40px;z-index:50;font-size:28px;animation:fall 2.4s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(260deg)}}
+</style>
+<div id="grid" aria-label="Cards"></div>
+<div class="tools"><button id="again">Start again</button><button id="snd">Sound: on</button></div>
+<div id="win" role="dialog" aria-modal="true"><div class="box"><h2 id="wt">You did it!</h2><div class="stars" id="stars"></div><p id="wp"></p><button id="next" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74;font-size:20px">Next level</button></div></div>
+
+<script>
+{
+// Visitor counter (GoatCounter). Counts page views automatically; track() sends game events.
+const GOATCOUNTER='aadya-games';   // site code; '' turns tracking off
+const GAME='memory-match';
+if(GOATCOUNTER){const t=document.createElement('script');t.async=true;t.src='https://gc.zgo.at/count.js';t.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.appendChild(t)}
+const track=(name,title)=>{try{window.goatcounter?.count?.({path:`${GAME}/${name}`,title:title||name,event:true})}catch(e){}};
+const $=id=>document.getElementById(id);
+// card pictures (original drawings)
+const P={
+bunny:`<svg viewBox="0 0 100 100"><ellipse cx="36" cy="26" rx="9" ry="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="36" cy="28" rx="4" ry="15" fill="#ffb3c8"/><ellipse cx="64" cy="26" rx="9" ry="22" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><ellipse cx="64" cy="28" rx="4" ry="15" fill="#ffb3c8"/><circle cx="50" cy="62" r="28" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><circle cx="41" cy="58" r="4" fill="#222"/><circle cx="59" cy="58" r="4" fill="#222"/><ellipse cx="50" cy="68" rx="4" ry="3" fill="#ff7fa8"/><circle cx="35" cy="70" r="4" fill="#ffb3c8" opacity=".7"/><circle cx="65" cy="70" r="4" fill="#ffb3c8" opacity=".7"/></svg>`,
+fox:`<svg viewBox="0 0 100 100"><path d="M14 18l16 30h40l16-30-24 16H38z" fill="#ff7a1a" stroke="#8a3b00" stroke-width="3" stroke-linejoin="round"/><path d="M16 48q34-14 68 0q-4 34-34 44q-30-10-34-44z" fill="#ff8a2a" stroke="#8a3b00" stroke-width="3"/><path d="M32 66q18 26 36 0q-4 20-18 27q-14-7-18-27z" fill="#fff"/><circle cx="50" cy="80" r="4.5" fill="#222"/><circle cx="38" cy="58" r="4.5" fill="#222"/><circle cx="62" cy="58" r="4.5" fill="#222"/></svg>`,
+rumi:`<svg viewBox="0 0 100 100"><path d="M14 98q6-26 36-26t36 26z" fill="#ff7ab8"/><path d="M18 62q-6-40 32-44q38 4 32 44q-6 10-12 4V40H30v26q-6 6-12-4z" fill="#7a4a2a"/><circle cx="50" cy="48" r="22" fill="#ffd9be"/><path d="M28 42q8-18 22-16q14-2 22 16q-10-8-22-8t-22 8z" fill="#7a4a2a"/><circle cx="42" cy="49" r="3.2" fill="#2a1a10"/><circle cx="58" cy="49" r="3.2" fill="#2a1a10"/><circle cx="37" cy="56" r="4" fill="#ff9fb8" opacity=".7"/><circle cx="63" cy="56" r="4" fill="#ff9fb8" opacity=".7"/><path d="M44 59q6 5 12 0" stroke="#c0446a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M33 26l5-14 6 9 6-13 6 13 6-9 5 14z" fill="#ffd23f" stroke="#c99a10" stroke-width="2" stroke-linejoin="round"/></svg>`,
+violet:`<svg viewBox="0 0 100 100"><path d="M14 98q6-26 36-26t36 26z" fill="#9a6bff"/><circle cx="24" cy="30" r="11" fill="#222"/><circle cx="76" cy="30" r="11" fill="#222"/><path d="M22 60q-4-36 28-38q32 2 28 38q-4 6-8 2V42H30v20q-4 4-8-2z" fill="#222"/><circle cx="50" cy="48" r="22" fill="#e8b48c"/><path d="M28 44q6-20 22-18q16-2 22 18q-8-10-22-10t-22 10z" fill="#222"/><circle cx="42" cy="49" r="3.2" fill="#1a1010"/><circle cx="58" cy="49" r="3.2" fill="#1a1010"/><path d="M44 59q6 5 12 0" stroke="#a03060" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M36 27q14-14 28 0l-4 4q-10-8-20 0z" fill="#dfe6f0" stroke="#8a96a8" stroke-width="2"/><circle cx="50" cy="24" r="3" fill="#3fa9ff"/></svg>`,
+carrot:`<svg viewBox="0 0 100 100"><path d="M50 18q-6-12-16-12q4 10 12 16M50 18q2-14 12-16q-2 12-8 18M50 18q12-6 22 0q-10 6-18 6" fill="#3fa94a" stroke="#2b7a33" stroke-width="3"/><path d="M34 26q16-8 32 0q-6 40-16 68q-10-28-16-68z" fill="#ff8a1f" stroke="#c25a00" stroke-width="3"/><path d="M40 40h10M44 56h10M46 70h7" stroke="#c25a00" stroke-width="3" stroke-linecap="round"/></svg>`,
+cupcake:`<svg viewBox="0 0 100 100"><path d="M24 54h52l-8 38H32z" fill="#ffb3cf" stroke="#c0567f" stroke-width="3"/><path d="M20 56q-4-16 12-18q2-16 18-16t18 16q16 2 12 18z" fill="#fff4fb" stroke="#e07aa8" stroke-width="3"/><circle cx="50" cy="18" r="8" fill="#e8213a"/><g fill="#3fa9ff"><circle cx="40" cy="40" r="2.5"/><circle cx="60" cy="44" r="2.5"/></g></svg>`,
+icecream:`<svg viewBox="0 0 100 100"><path d="M30 46h40L50 96z" fill="#f2c27a" stroke="#b5813a" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="40" r="14" fill="#c9a6ff"/><circle cx="62" cy="40" r="14" fill="#9ff0d0"/><circle cx="50" cy="24" r="15" fill="#ffd6ea"/><circle cx="50" cy="8" r="6" fill="#e8213a"/></svg>`,
+rainbow:`<svg viewBox="0 0 100 100">${['#ff4d4d','#ff9f1a','#ffe14d','#4cd964','#3fa9ff','#8a5cff'].map((c,i)=>`<path d="M${8+i*6} 72a${42-i*6} ${42-i*6} 0 0 1 ${84-i*12} 0" fill="none" stroke="${c}" stroke-width="6"/>`).join('')}<ellipse cx="18" cy="74" rx="14" ry="8" fill="#fff" stroke="#cfe0f0" stroke-width="2"/><ellipse cx="82" cy="74" rx="14" ry="8" fill="#fff" stroke="#cfe0f0" stroke-width="2"/></svg>`,
+sun:`<svg viewBox="0 0 100 100"><g stroke="#ffb703" stroke-width="6" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M${50+Math.cos(a*Math.PI/180)*30} ${50+Math.sin(a*Math.PI/180)*30}L${50+Math.cos(a*Math.PI/180)*44} ${50+Math.sin(a*Math.PI/180)*44}"/>`).join('')}</g><circle cx="50" cy="50" r="24" fill="#ffd23f"/><circle cx="42" cy="46" r="3" fill="#7a4b00"/><circle cx="58" cy="46" r="3" fill="#7a4b00"/><path d="M41 56q9 8 18 0" stroke="#7a4b00" stroke-width="3" fill="none"/></svg>`,
+flower:`<svg viewBox="0 0 100 100"><path d="M50 56v40" stroke="#2f8a3a" stroke-width="6"/><path d="M50 80q-18-4-22-16q16 0 22 16" fill="#3fa94a"/>${[0,72,144,216,288].map(a=>`<circle cx="${50+Math.cos(a*Math.PI/180)*18}" cy="${40+Math.sin(a*Math.PI/180)*18}" r="14" fill="#ff5f9e"/>`).join('')}<circle cx="50" cy="40" r="11" fill="#ffd23f"/></svg>`,
+heart:`<svg viewBox="0 0 100 100"><path d="M50 88L16 52q-12-16 0-30t34 4q22-18 34-4t0 30z" fill="#ff4d6d" stroke="#c0203f" stroke-width="3"/><circle cx="34" cy="34" r="6" fill="#fff" opacity=".6"/></svg>`,
+star:`<svg viewBox="0 0 100 100"><path d="M50 8l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffc21a" stroke="#d68f00" stroke-width="3" stroke-linejoin="round"/><circle cx="43" cy="48" r="3" fill="#7a4b00"/><circle cx="57" cy="48" r="3" fill="#7a4b00"/><path d="M44 57q6 5 12 0" stroke="#7a4b00" stroke-width="3" fill="none"/></svg>`,
+moon:`<svg viewBox="0 0 100 100"><path d="M64 10a40 40 0 1 0 26 66A34 34 0 1 1 64 10z" fill="#ffe680" stroke="#d6a800" stroke-width="3"/><circle cx="40" cy="44" r="3" fill="#7a5a00"/><path d="M36 58q8 6 16 0" stroke="#7a5a00" stroke-width="3" fill="none"/><circle cx="80" cy="22" r="3" fill="#ffd23f"/><circle cx="88" cy="40" r="2" fill="#ffd23f"/></svg>`,
+apple:`<svg viewBox="0 0 100 100"><path d="M50 28q-6-14-16-16M50 28q8-12 22-10q-6 10-20 10" fill="#3fa94a" stroke="#2b7a33" stroke-width="3"/><path d="M50 30q-22-12-34 8q-10 22 8 44q12 14 26 6q14 8 26-6q18-22 8-44q-12-20-34-8z" fill="#ff4d4d" stroke="#b81c1c" stroke-width="3"/><ellipse cx="34" cy="46" rx="5" ry="9" fill="#fff" opacity=".5"/></svg>`,
+butterfly:`<svg viewBox="0 0 100 100"><path d="M48 50q-30-40-40-14q-4 18 40 18z" fill="#3fa9ff" stroke="#1a5fb0" stroke-width="3"/><path d="M52 50q30-40 40-14q4 18-40 18z" fill="#3fa9ff" stroke="#1a5fb0" stroke-width="3"/><path d="M48 54q-30 30-14 36q10 2 14-30z" fill="#ff8ad0" stroke="#c0407f" stroke-width="3"/><path d="M52 54q30 30 14 36q-10 2-14-30z" fill="#ff8ad0" stroke="#c0407f" stroke-width="3"/><ellipse cx="50" cy="54" rx="4" ry="22" fill="#3a2a4a"/><path d="M48 32q-6-12-12-14M52 32q6-12 12-14" stroke="#3a2a4a" stroke-width="2.5" fill="none"/><circle cx="26" cy="34" r="4" fill="#fff" opacity=".7"/><circle cx="74" cy="34" r="4" fill="#fff" opacity=".7"/></svg>`,
+};
+const BACK=`<svg viewBox="0 0 100 100"><path d="M50 12l10 22 24 2-18 16 5 24-21-12-21 12 5-24-18-16 24-2z" fill="#ffffffcc"/></svg>`;
+const LEVELS=[{pairs:6,cols:4},{pairs:8,cols:4},{pairs:10,cols:5},{pairs:12,cols:6},{pairs:15,cols:6}]; // more cards every level: 12, 16, 20, 24, 30
+let lv=0,best=0,deck=[],open=[],done=0,tries=0,lock=false,t0=0,tEnd=0;
+try{const s=JSON.parse(localStorage.getItem('memory')||'null');if(s){lv=s.lv||0;best=Math.max(lv,s.best||0)}}catch(e){}
+const save=()=>{try{localStorage.setItem('memory',JSON.stringify({lv,best}))}catch(e){}};
+const fmt=ms=>{const t=Math.floor(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+setInterval(()=>{if(t0&&!tEnd)$('time').textContent='⏱ '+fmt(performance.now()-t0)},500);
+
+let AC=null,sound=true;
+function unlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function note(m,t,d,v=.12,type='triangle'){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function sfx(k){if(!sound||!AC)return;try{const t=AC.currentTime+.01;
+  if(k=='flip')note(80,t,.08,.06,'sine');
+  else if(k=='match'){note(84,t,.15,.1,'square');note(91,t+.07,.3,.08,'sine')}
+  else if(k=='no')note(52,t,.18,.1,'sine');
+  else if(k=='win'){const tune=[[72,1],[76,1],[79,1],[84,2],[83,1],[81,1],[79,2],[76,1],[79,1],[81,1],[83,1],[84,4]];let u=t;for(const [m,l] of tune){note(m,u,l*.22);u+=l*.14}}
+}catch(e){}}
+
+function start(){
+  const L=LEVELS[lv],names=Object.keys(P).sort(()=>Math.random()-.5).slice(0,L.pairs);
+  deck=[...names,...names].sort(()=>Math.random()-.5);open=[];done=0;tries=0;lock=false;t0=0;tEnd=0;
+  const g=$('grid');g.style.gridTemplateColumns=`repeat(${L.cols},minmax(0,1fr))`;
+  const rows=Math.ceil(deck.length/L.cols),vh=innerHeight;
+  // fit the cards on screen: width from height budget
+  const maxW=Math.min(640,((vh-280)/rows)*(3/4)*L.cols+8*(L.cols-1)+24);
+  g.style.setProperty('--w',Math.max(260,maxW)+'px');
+  g.innerHTML=deck.map((n,i)=>`<button class="card" data-i="${i}" aria-label="Card ${i+1}, face down"><div class="in"><div class="face back">${BACK}</div><div class="face front">${P[n]}</div></div></button>`).join('');
+  $('time').textContent='⏱ 0:00';$('msg').textContent='Tap two cards to find a match!';
+  $('win').classList.remove('on');hud();levelsUI();save();
+}
+function hud(){$('lvl').textContent=`Level ${lv+1} of 5`;$('pairs').textContent=`Pairs ${done}/${LEVELS[lv].pairs}`;$('tries').textContent=`Tries ${tries}`}
+function levelsUI(){$('levels').innerHTML=LEVELS.map((L,i)=>i<=best?`<button data-l="${i}" aria-pressed="${i==lv}">Level ${i+1}</button>`:`<button disabled style="opacity:.5" aria-label="Level ${i+1} locked">${i+1} 🔒</button>`).join('')}
+function flip(c){
+  if(lock||c.classList.contains('up')||c.classList.contains('done'))return;
+  if(!t0)t0=performance.now();
+  c.classList.add('up');c.setAttribute('aria-label',`Card ${+c.dataset.i+1}, ${deck[c.dataset.i]}`);sfx('flip');open.push(c);
+  if(open.length<2)return;
+  tries++;const [a,b]=open;
+  if(deck[a.dataset.i]==deck[b.dataset.i]){
+    a.classList.add('done');b.classList.add('done');open=[];done++;sfx('match');
+    setTimeout(()=>{a.classList.add('gone');b.classList.add('gone');a.setAttribute('aria-label','Matched');b.setAttribute('aria-label','Matched')},750);
+    $('msg').textContent=['A match!','Super!','Yay!','Great memory!','Well done!'][done%5];hud();
+    if(done==LEVELS[lv].pairs)setTimeout(win,600);
+  }else{
+    lock=true;$('msg').textContent='Not a match. Try to remember them!';
+    setTimeout(()=>{a.classList.add('no');b.classList.add('no');sfx('no')},450);
+    setTimeout(()=>{for(const c of [a,b]){c.classList.remove('up','no');c.setAttribute('aria-label',`Card ${+c.dataset.i+1}, face down`)}open=[];lock=false},1100);
+    hud();
+  }
+}
+function win(){
+  tEnd=performance.now();sfx('win');
+  track(`level-${lv+1}-finished`,`Level ${lv+1} finished`);
+  const n=LEVELS[lv].pairs,st=tries<=n*1.5?3:tries<=n*2.2?2:1,last=lv==LEVELS.length-1;
+  if(!last)best=Math.max(best,lv+1);save();levelsUI();
+  $('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('wt').textContent=last?'Memory champion! 🏆':'You did it!';
+  $('wp').textContent=`You found all ${n} pairs in ${tries} tries and ${fmt(tEnd-t0)}.`+(last?' You finished every level!':'');
+  $('next').textContent=last?'Play again from level 1':`Go to level ${lv+2}`;
+  $('win').classList.add('on');
+  for(let k=0;k<16;k++){const h=document.createElement('div');h.className='heart';h.textContent='♥';h.style.left=Math.random()*100+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.color=['#ff5f9e','#ffc21a','#5b6cff','#fff'][k%4];document.body.appendChild(h);setTimeout(()=>h.remove(),3400)}
+}
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){unlock();flip(c)}});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;unlock();lv=+b.dataset.l;start()});
+$('next').addEventListener('click',()=>{unlock();lv=lv==LEVELS.length-1?0:lv+1;start()});
+$('again').addEventListener('click',()=>{unlock();start()});
+$('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');unlock()});
+start();
+}
+</script>
+</body>
+</html>

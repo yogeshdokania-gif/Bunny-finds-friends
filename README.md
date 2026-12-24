@@ -21,3 +21,9 @@ Play: https://yogeshdokania-gif.github.io/Bunny-finds-friends/world-puzzle-adven
 Tic tac toe designed by Aadya: Princess Rumi against the computer princess through five levels, or two players on one screen. Winners get a treat.
 
 Play: https://yogeshdokania-gif.github.io/Bunny-finds-friends/princess-tic-tac-toe/
+
+## Memory Match
+
+A memory card game designed by Aadya: flip two cards to find matching pairs, five levels from 12 to 30 cards.
+
+Play: https://yogeshdokania-gif.github.io/Bunny-finds-friends/memory-match/
