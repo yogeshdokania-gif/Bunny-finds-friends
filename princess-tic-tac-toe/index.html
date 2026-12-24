@@ -73,11 +73,13 @@ h1{font-size:clamp(28px,7.5vw,44px);line-height:1.05;margin:0;font-weight:800}
 
 <style>
 .wrap{position:relative;width:min(92vw,58vh,440px);margin:4px auto 0}
-#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#b06ad9;padding:10px;border-radius:26px;box-shadow:0 8px 0 #7e3fae;aspect-ratio:1}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;background:#b06ad9;padding:10px;border-radius:26px;box-shadow:0 8px 0 #7e3fae;aspect-ratio:1}
 .cell{background:#fff2fb;border-radius:16px;display:grid;place-items:center;padding:6%;min-height:0;box-shadow:inset 0 -5px 0 #f0c6e6;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cell:disabled{cursor:default}
 .cell:not(:disabled):hover{background:#fff4cf}
-.cell svg{width:100%;height:100%;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
+.cell{position:relative;overflow:hidden;min-width:0;min-height:0;padding:0}
+/* the piece sits inside a fixed square, so tiles never change size */
+.cell svg{position:absolute;left:7%;top:7%;width:86%;height:86%;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
 @keyframes pop{from{transform:scale(0) rotate(-20deg)}}
 .cell.winner{background:#fff2a8;box-shadow:inset 0 -5px 0 #f0c84a}
 .cell.winner svg{animation:dance .6s ease-in-out infinite}
