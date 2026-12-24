@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Princess Tic Tac Toe</title>
+<meta name="claude:search" content="A children's tic tac toe game where two princesses take turns on a palace board, three in a row wins, and the winner gets a treat: a cupcake or an ice cream. Play the computer princess through five levels of four games each, or a friend on the same screen. Also called noughts and crosses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6d6ff;--ink:#3a1f4a;--card:#ffffffd9;--pink:#ff5f9e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:46px;padding:4px 16px;font-weight:700;background:#fff;color:var(--ink);box-shadow:0 4px 0 #c08ae0}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c08ae0}
+button[aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:560px;margin:0 auto;padding:12px 14px 4px;text-align:center}
+h1{font-size:clamp(28px,7.5vw,44px);line-height:1.05;margin:0;font-weight:800}
+.modes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.modes .lv{display:flex;gap:6px}
+.modes .lv button{min-height:40px;padding:2px 12px;font-size:15px}
+</style>
+<header>
+  <h1>Princess Tic Tac Toe</h1>
+  <div class="modes">
+    <button id="m2" aria-pressed="false">2 players</button>
+    <button id="m1" aria-pressed="true">Play the computer</button>
+    <span class="lv" id="lv"></span>
+  </div>
+</header>
+
+<style>
+.score{max-width:560px;margin:6px auto;padding:0 14px;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.who{background:var(--card);border-radius:18px;padding:4px 10px;display:flex;align-items:center;gap:8px;border:3px solid transparent;transition:border-color .2s,transform .2s}
+.who.turn{border-color:var(--pink);transform:scale(1.04)}
+.who svg{width:42px;height:42px;flex:none}
+.who b{display:block;font-size:15px;line-height:1.1}
+.who span{font-size:26px;font-weight:800;line-height:1}
+.who .tr{display:flex;align-items:center;gap:4px}
+.who .tr i{width:26px;height:26px;display:inline-block}
+.who .tr i svg{width:26px;height:26px}
+.fly{position:fixed;width:100px;height:100px;z-index:60;pointer-events:none;transition:transform .8s cubic-bezier(.5,-.3,.6,1),opacity .8s;animation:grow .5s cubic-bezier(.3,1.6,.6,1)}
+.fly svg{width:100%;height:100%}
+@keyframes grow{from{transform:scale(0) rotate(-30deg)}}
+.ties{text-align:center;font-weight:700;font-size:14px;background:var(--card);border-radius:14px;padding:4px 8px}
+.ties span{display:block;font-size:22px}
+
+.prog{max-width:560px;margin:6px auto 0;padding:0 14px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
+.prog .lvl{background:var(--pink);color:#fff;border-radius:999px;padding:2px 14px;font-size:18px}
+.prog .dots{display:flex;gap:6px}
+.prog .dots i{width:22px;height:22px;border-radius:50%;background:#ffffffb0;border:2px solid #b06ad9;display:grid;place-items:center;font-style:normal;font-size:13px}
+.prog .dots i.w{background:#ffc21a}.prog .dots i.t{background:#9fd3ff}.prog .dots i.l{background:#ff9c9c}
+.prog .pts{background:var(--card);border-radius:999px;padding:2px 12px}
+#lvbox{position:fixed;inset:0;background:#0006;display:none;place-items:center;z-index:40;padding:16px}
+#lvbox.on{display:grid}
+#lvbox .box{background:#fff;border-radius:28px;padding:22px;text-align:center;max-width:360px;width:100%;box-shadow:0 10px 0 #ff5f9e}
+#lvbox h2{font-size:36px;line-height:1.05;margin:4px 0 8px}
+#msg{text-align:center;font-weight:800;font-size:22px;min-height:34px;margin:6px 0 2px}
+</style>
+<div class="score">
+  <div class="who" id="pB"><span class="ic" id="icB"></span><div><b id="nB">Princess Rosy</b><span class="tr"><i id="tB"></i><span id="sB">0</span></span></div></div>
+  <div class="ties">Ties<span id="sT">0</span></div>
+  <div class="who" id="pF" style="justify-content:flex-end;text-align:end"><div><b id="nF">Computer princess</b><span class="tr" style="justify-content:flex-end"><i id="tF"></i><span id="sF">0</span></span></div><span class="ic" id="icF"></span></div>
+</div>
+<div id="prog" class="prog"></div>
+<div id="msg" role="status">Princess Rosy goes first!</div>
+
+<style>
+.wrap{position:relative;width:min(92vw,58vh,440px);margin:4px auto 0}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#b06ad9;padding:10px;border-radius:26px;box-shadow:0 8px 0 #7e3fae;aspect-ratio:1}
+.cell{background:#fff2fb;border-radius:16px;display:grid;place-items:center;padding:6%;min-height:0;box-shadow:inset 0 -5px 0 #f0c6e6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cell:disabled{cursor:default}
+.cell:not(:disabled):hover{background:#fff4cf}
+.cell svg{width:100%;height:100%;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
+@keyframes pop{from{transform:scale(0) rotate(-20deg)}}
+.cell.winner{background:#fff2a8;box-shadow:inset 0 -5px 0 #f0c84a}
+.cell.winner svg{animation:dance .6s ease-in-out infinite}
+@keyframes dance{50%{transform:translateY(-8%) rotate(6deg)}}
+#line{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#line path{stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset .6s ease-out}
+#line.on path{stroke-dashoffset:0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px auto 26px;padding:0 14px}
+.tools .big{background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74;font-size:20px;padding:4px 26px}
+.heart{position:fixed;top:-40px;z-index:50;font-size:28px;animation:fall 2.4s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(260deg)}}
+</style>
+<div class="wrap">
+  <div id="board" aria-label="Tic tac toe board"></div>
+  <svg id="line" viewBox="0 0 300 300" aria-hidden="true"><defs><linearGradient id="rb" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".25" stop-color="#ffb703"/><stop offset=".5" stop-color="#4cd964"/><stop offset=".75" stop-color="#3fa9ff"/><stop offset="1" stop-color="#8a5cff"/></linearGradient></defs><path d="" fill="none" stroke="url(#rb)" stroke-width="12" stroke-linecap="round"/></svg>
+</div>
+<div id="lvbox" role="dialog" aria-modal="true"><div class="box"><h2 id="lvt"></h2><p id="lvp"></p><button class="big" id="lvgo" style="background:var(--pink);color:#fff;box-shadow:0 4px 0 #c23b74;font-size:20px;padding:4px 26px"></button></div></div>
+<div class="tools">
+  <button class="big" id="again">Play again</button>
+  <button id="reset">Reset scores</button>
+  <button id="snd">Sound: on</button>
+</div>
+
+<script>
+{
+// Visitor counter (GoatCounter). Counts page views automatically; track() sends game events.
+const GOATCOUNTER='aadya-games';   // site code; '' turns tracking off
+const GAME='princess-tic-tac-toe';
+if(GOATCOUNTER){const t=document.createElement('script');t.async=true;t.src='https://gc.zgo.at/count.js';t.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.appendChild(t)}
+const track=(name,title)=>{try{window.goatcounter?.count?.({path:`${GAME}/${name}`,title:title||name,event:true})}catch(e){}};
+const $=id=>document.getElementById(id);
+const BUNNY=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 98q6-26 36-26t36 26z" fill="#ff7ab8" stroke="#a83a72" stroke-width="3"/><path d="M38 74q12 9 24 0" fill="none" stroke="#fff" stroke-width="4"/><path d="M18 62q-6-40 32-44q38 4 32 44q-6 10-12 4V40H30v26q-6 6-12-4z" fill="#7a4a2a"/><circle cx="50" cy="48" r="22" fill="#ffd9be" stroke="#c98a5a" stroke-width="2"/><path d="M28 42q8-18 22-16q14-2 22 16q-10-8-22-8t-22 8z" fill="#7a4a2a"/><circle cx="42" cy="49" r="3.2" fill="#2a1a10"/><circle cx="58" cy="49" r="3.2" fill="#2a1a10"/><circle cx="43" cy="48" r="1" fill="#fff"/><circle cx="59" cy="48" r="1" fill="#fff"/><circle cx="37" cy="56" r="4" fill="#ff9fb8" opacity=".7"/><circle cx="63" cy="56" r="4" fill="#ff9fb8" opacity=".7"/><path d="M44 59q6 5 12 0" stroke="#c0446a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M33 26l5-14 6 9 6-13 6 13 6-9 5 14z" fill="#ffd23f" stroke="#c99a10" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="20" r="3" fill="#ff4d8d"/></svg>`; // your princess
+const FOX=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 98q6-26 36-26t36 26z" fill="#9a6bff" stroke="#5a36b0" stroke-width="3"/><path d="M38 74q12 9 24 0" fill="none" stroke="#e8dcff" stroke-width="4"/><circle cx="24" cy="30" r="11" fill="#222"/><circle cx="76" cy="30" r="11" fill="#222"/><path d="M22 60q-4-36 28-38q32 2 28 38q-4 6-8 2V42H30v20q-4 4-8-2z" fill="#222"/><circle cx="50" cy="48" r="22" fill="#e8b48c" stroke="#b07a52" stroke-width="2"/><path d="M28 44q6-20 22-18q16-2 22 18q-8-10-22-10t-22 10z" fill="#222"/><circle cx="42" cy="49" r="3.2" fill="#1a1010"/><circle cx="58" cy="49" r="3.2" fill="#1a1010"/><circle cx="43" cy="48" r="1" fill="#fff"/><circle cx="59" cy="48" r="1" fill="#fff"/><circle cx="37" cy="56" r="4" fill="#ff9fb8" opacity=".6"/><circle cx="63" cy="56" r="4" fill="#ff9fb8" opacity=".6"/><path d="M44 59q6 5 12 0" stroke="#a03060" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M36 27q14-14 28 0l-4 4q-10-8-20 0z" fill="#dfe6f0" stroke="#8a96a8" stroke-width="2"/><path d="M50 14l4 8h-8z" fill="#dfe6f0" stroke="#8a96a8" stroke-width="2"/><circle cx="50" cy="24" r="3" fill="#3fa9ff"/></svg>`; // the other princess
+const TREAT={B:`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M24 54h52l-8 38H32z" fill="#ffb3cf" stroke="#c0567f" stroke-width="3"/><path d="M34 56l3 34M50 56v34M66 56l-3 34" stroke="#c0567f" stroke-width="2"/><path d="M20 56q-4-16 12-18q2-16 18-16t18 16q16 2 12 18z" fill="#fff4fb" stroke="#e07aa8" stroke-width="3"/><circle cx="50" cy="18" r="8" fill="#e8213a"/><path d="M50 10q4-8 10-8" stroke="#2f8a3a" stroke-width="3" fill="none"/><g fill="#ffd23f"><circle cx="36" cy="44" r="2.5"/><circle cx="58" cy="38" r="2.5"/><circle cx="66" cy="48" r="2.5"/></g><g fill="#3fa9ff"><circle cx="44" cy="34" r="2.5"/><circle cx="52" cy="48" r="2.5"/></g></svg>`,F:`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 46h40L50 96z" fill="#f2c27a" stroke="#b5813a" stroke-width="3" stroke-linejoin="round"/><path d="M36 54l24 22M42 50l22 20M64 54L40 76M58 50L36 70" stroke="#b5813a" stroke-width="2"/><circle cx="38" cy="40" r="14" fill="#c9a6ff" stroke="#8a5cd6" stroke-width="3"/><circle cx="62" cy="40" r="14" fill="#9ff0d0" stroke="#3fb08a" stroke-width="3"/><circle cx="50" cy="24" r="15" fill="#ffd6ea" stroke="#e07aa8" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#e8213a"/></svg>`};
+$('icB').innerHTML=BUNNY;$('icF').innerHTML=FOX;$('tB').innerHTML=TREAT.B;$('tF').innerHTML=TREAT.F;
+// the winner's treat flies onto her card
+function treatFly(w){const d=document.createElement('div');d.className='fly';d.innerHTML=TREAT[w];const bd=$('board').getBoundingClientRect(),tg=$(w=='B'?'tB':'tF').getBoundingClientRect();
+  d.style.left=(bd.left+bd.width/2-50)+'px';d.style.top=(bd.top+bd.height/2-50)+'px';document.body.appendChild(d);
+  setTimeout(()=>{d.style.transform=`translate(${tg.left+tg.width/2-(bd.left+bd.width/2)}px,${tg.top+tg.height/2-(bd.top+bd.height/2)}px) scale(.3)`;d.style.opacity='.4'},900);setTimeout(()=>d.remove(),1800)}
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b=Array(9).fill(null),turn='B',vsCPU=true,level=1,lv=1,best=1,games=[],over=false,first='B',score={B:0,F:0,T:0},thinking=false;
+const LEVELS=5,PER=4,NEED=4; // 4 games a level; win = 2 points, tie = 1; 4 points to go up
+try{const s=JSON.parse(localStorage.getItem('ttt')||'null');if(s){score=s.score||score;vsCPU=s.vsCPU??true;lv=Math.min(LEVELS,s.lv||1);best=Math.max(lv,s.best||1)}}catch(e){}
+const save=()=>{try{localStorage.setItem('ttt',JSON.stringify({score,vsCPU,lv,best}))}catch(e){}};
+const pts=()=>games.reduce((a,g)=>a+(g=='w'?2:g=='t'?1:0),0);
+
+// sounds
+let AC=null,sound=true;
+function unlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function note(m,t,d,v=.14,type='triangle'){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function sfx(k){if(!sound||!AC)return;try{const t=AC.currentTime+.01;
+  if(k=='B'){note(79,t,.12,.12,'sine');note(86,t+.06,.15,.08,'sine')}
+  else if(k=='F'){note(62,t,.14,.12,'square');note(67,t+.07,.14,.06,'square')}
+  else if(k=='win'){const tune=[[72,1],[76,1],[79,1],[84,2],[83,1],[81,1],[79,2],[76,1],[79,1],[81,1],[83,1],[84,4]];let u=t;for(const [m,l] of tune){note(m,u,l*.22);u+=l*.14}}
+  else if(k=='lose')[67,64,60,55].forEach((m,i)=>note(m,t+i*.16,.3,.13));
+  else if(k=='tie')[72,67,72].forEach((m,i)=>note(m,t+i*.12,.2,.1,'sine'));
+}catch(e){}}
+
+function render(board=true){
+  if(board)$('board').innerHTML=b.map((v,i)=>`<button class="cell" data-i="${i}" aria-label="Square ${i+1}, ${v=='B'?'Princess Rosy':v=='F'?'Princess Violet':'empty'}" ${v||over?'disabled':''}>${v=='B'?BUNNY:v=='F'?FOX:''}</button>`).join('');
+  $('sB').textContent=score.B;$('sF').textContent=score.F;$('sT').textContent=score.T;
+  $('nF').textContent=vsCPU?'Computer princess':'Princess Violet';
+  $('pB').classList.toggle('turn',!over&&turn=='B');$('pF').classList.toggle('turn',!over&&turn=='F');
+  $('m1').setAttribute('aria-pressed',vsCPU);$('m2').setAttribute('aria-pressed',!vsCPU);
+  $('lv').style.display=vsCPU?'flex':'none';
+  $('lv').innerHTML=Array.from({length:LEVELS},(_,i)=>i+1<=best?`<button data-l="${i+1}" aria-pressed="${i+1==lv}">Level ${i+1}</button>`:`<button disabled aria-label="Level ${i+1} locked" style="opacity:.5">${i+1} 🔒</button>`).join('');
+  $('prog').style.display=vsCPU?'flex':'none';
+  $('prog').innerHTML=`<span class="lvl">Level ${lv} of ${LEVELS}</span><span class="dots">${Array.from({length:PER},(_,i)=>{const g=games[i];return `<i class="${g||''}" title="Game ${i+1}">${g=='w'?'★':g=='t'?'=':g=='l'?'×':i+1}</i>`}).join('')}</span><span class="pts">${pts()} of ${NEED} points</span>`;
+}
+const winner=s=>{for(const l of LINES){const [a,c,d]=l;if(s[a]&&s[a]==s[c]&&s[a]==s[d])return{w:s[a],l}}return s.every(Boolean)?{w:'T'}:null};
+function play(i){
+  if(over||b[i]||thinking)return;
+  b[i]=turn;sfx(turn);
+  const r=winner(b);
+  if(r){finish(r);return}
+  turn=turn=='B'?'F':'B';
+  $('msg').textContent=turn=='B'?"Princess Rosy's turn":vsCPU?'The computer princess is thinking…':"Princess Violet's turn";
+  render();
+  if(vsCPU&&turn=='F'){thinking=true;setTimeout(()=>{thinking=false;play(cpuMove())},550)}
+}
+// the computer princess gets cleverer each level: 1 sometimes misses wins and blocks, 3 never misses them, 5 never loses
+function cpuMove(){
+  const free=b.map((v,i)=>v?null:i).filter(v=>v!==null);
+  const rand=()=>free[Math.random()*free.length|0];
+  const finishing=who=>free.find(i=>{const t=[...b];t[i]=who;return winner(t)?.w==who});
+  const smart=()=>{const w=finishing('F');if(w!==undefined)return w;const bl=finishing('B');if(bl!==undefined)return bl;
+    if(!b[4]&&Math.random()<.7)return 4;const corners=[0,2,6,8].filter(i=>!b[i]);return corners.length&&Math.random()<.6?corners[Math.random()*corners.length|0]:rand()};
+  if(lv==1){const w=finishing('F');if(w!==undefined&&Math.random()<.5)return w;const bl=finishing('B');if(bl!==undefined&&Math.random()<.4)return bl;return rand()}
+  if(lv==2){const w=finishing('F');if(w!==undefined)return w;const bl=finishing('B');if(bl!==undefined&&Math.random()<.75)return bl;return rand()}
+  if(lv==3)return smart();
+  if(lv==4&&Math.random()<.3)return smart();
+  let bs=-2,mv=free[0];
+  for(const i of free){const t=[...b];t[i]='F';const v=mm(t,'B',0);if(v>bs){bs=v;mv=i}}
+  return mv;
+}
+function mm(s,who,d){const r=winner(s);if(r)return r.w=='F'?1:r.w=='B'?-1:0;
+  let best=who=='F'?-2:2;for(let i=0;i<9;i++)if(!s[i]){s[i]=who;const v=mm(s,who=='F'?'B':'F',d+1);s[i]=null;best=who=='F'?Math.max(best,v):Math.min(best,v)}return best}
+function finish(r){
+  over=true;
+  { const mode=vsCPU?`level-${lv}`:'2-players';
+    track(`game-${mode}-${r.w=='T'?'tie':r.w=='B'?'player-won':'computer-won'}`,`Game finished (${mode}): ${r.w=='T'?'tie':r.w=='B'?'player won':'other princess won'}`); }
+  if(r.w=='T'){score.T++;$('msg').textContent="It's a tie! Nobody wins.";sfx('tie')}
+  else{
+    score[r.w]++;
+    const name=r.w=='B'?'Princess Rosy':vsCPU?'The computer princess':'Princess Violet';
+    $('msg').textContent=`${name} wins ${r.w=='B'?'a cupcake':'an ice cream'}!`;
+    treatFly(r.w);
+    sfx(vsCPU&&r.w=='F'?'lose':'win');
+    render();
+    r.l.forEach(i=>$('board').children[i].classList.add('winner'));
+    const c=i=>[(i%3)*100+50,Math.floor(i/3)*100+50],[x1,y1]=c(r.l[0]),[x2,y2]=c(r.l[2]);
+    const ln=$('line');ln.querySelector('path').setAttribute('d',`M${x1} ${y1}L${x2} ${y2}`);requestAnimationFrame(()=>ln.classList.add('on'));
+    if(!(vsCPU&&r.w=='F'))for(let k=0;k<16;k++){const h=document.createElement('div');h.className='heart';h.textContent='♥';h.style.left=Math.random()*100+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.color=['#ff5f9e','#ffc21a','#3fa9ff','#fff'][k%4];document.body.appendChild(h);setTimeout(()=>h.remove(),3400)}
+  }
+  if(vsCPU){games.push(r.w=='T'?'t':r.w=='B'?'w':'l');if(games.length>=PER)setTimeout(levelEnd,1600)}
+  save();render(r.w=='T');
+}
+function levelEnd(){
+  const ok=pts()>=NEED,last=lv==LEVELS;
+  if(ok){track?.(`level-${lv}-passed`,`Level ${lv} passed`);if(!last){best=Math.max(best,lv+1)}}
+  $('lvt').textContent=ok?(last?'Champion! 🏆':`Level ${lv} done! ⭐`):'So close!';
+  $('lvp').textContent=ok?(last?'You beat all 5 levels of the computer princess. Amazing!':`You got ${pts()} points. The computer princess gets cleverer in level ${lv+1}!`):`You got ${pts()} points, and you need ${NEED}. Ties give 1 point, wins give 2. Try level ${lv} again!`;
+  $('lvgo').textContent=ok?(last?'Play again from level 1':`Go to level ${lv+1}`):'Try again';
+  $('lvgo').dataset.next=ok?(last?1:lv+1):lv;
+  $('lvbox').classList.add('on');if(ok)sfx('win');
+}
+function newGame(){
+  b=Array(9).fill(null);over=false;thinking=false;$('line').classList.remove('on');
+  first=first=='B'?'F':'B';turn=first; // take turns going first
+  $('msg').textContent=turn=='B'?'Princess Rosy goes first!':vsCPU?'The computer princess goes first…':'Princess Violet goes first!';
+  render();
+  if(vsCPU&&turn=='F'){thinking=true;setTimeout(()=>{thinking=false;play(cpuMove())},650)}
+}
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;unlock();if(vsCPU&&turn=='F')return;play(+c.dataset.i)});
+$('again').addEventListener('click',()=>{unlock();if(vsCPU&&games.length>=PER)return levelEnd();newGame()});
+$('reset').addEventListener('click',()=>{score={B:0,F:0,T:0};save();render()});
+$('m1').addEventListener('click',()=>{vsCPU=true;games=[];save();first='F';newGame()});
+$('m2').addEventListener('click',()=>{vsCPU=false;save();first='F';newGame()});
+$('lv').addEventListener('click',e=>{const x=e.target.closest('button[data-l]');if(!x)return;lv=+x.dataset.l;games=[];save();first='F';newGame()});
+$('lvgo').addEventListener('click',()=>{unlock();lv=+$('lvgo').dataset.next;games=[];$('lvbox').classList.remove('on');save();first='F';newGame()});
+$('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Sound: '+(sound?'on':'off');unlock()});
+first='F';newGame();
+}
+</script>
+</body>
+</html>
